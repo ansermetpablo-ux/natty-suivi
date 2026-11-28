@@ -330,9 +330,17 @@ L'ancienne carte des plats, le panier, la FAQ et le carrousel ont quitté l'accu
   Deux fichiers : `video/accueil.mp4` (1280 × 720) et `video/accueil-portrait.mp4` (720 × 1280),
   choisis par `<source media="(max-aspect-ratio: 4/5)">` (les plans de sport sont verticaux).
 - **Défilement** : `[data-rv]` sort du noir à l'entrée dans l'écran ; la citation s'allume mot
-  à mot (`--cp`) ; dans « Les formules », une lumière traverse la section en diagonale (`--lx`,
-  `--ly`) et découvre chaque `[data-lum]` (`--l`, qui ne redescend jamais). Toutes ces valeurs
-  sont lues DANS l'événement `scroll`.
+  à mot (`--cp`). Ces valeurs sont lues DANS l'événement `scroll`.
+- **L'arrivée sur « Les formules »** (refaite le 28/11 au soir) : la section est noire ; quand
+  elle atteint 55 % de l'écran, une **lampe suspendue se balance** au-dessus d'elle — un
+  faisceau conique (`.formules-lum::after`, `--ang`, `--faisceau`) en oscillation amortie
+  (`A·e^(−t/τ)·cos(2πt/P)`, 3,3 s). Chaque `[data-lum]` s'allume quand le faisceau passe sur
+  lui (`--l`, qui ne redescend jamais), les reflets des cartes suivent le faisceau, puis tout
+  reste éclairé et seuls les reflets suivent le défilement. Réglé sur `Date.now()`, pas sur
+  le nombre d'images, avec un filet `setTimeout` qui pose l'état final.
+- **Cartes métal** : le nom puis le prix, **centrés et l'un sous l'autre** dans le haut de la
+  carte (maquette), la légende en bas.
+- Les espaces noirs entre sections ont été agrandis (~25 %).
 - **Cartes métal** (`.metal`) : arête en dégradé masqué, reflet qui glisse avec le défilement
   (`--sx`), tache de la lumière de la section (`--hx/--hy`), inclinaison de 5° au plus vers la
   souris (`--rx/--ry`, pointeur fin seulement). Les CTA `.brille` ont un coup de brillance

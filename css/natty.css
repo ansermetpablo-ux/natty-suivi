@@ -766,7 +766,7 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 
 /* ── La nutrition gastronomique ──────────────────────────── */
 .ac-nutri .ac-titre, .ac-fonct .ac-titre{ font-size: clamp(1.55rem, 2.95vw, 2.7rem); }
-.ac-nutri{ background: #000; color: var(--blanc); padding-block: clamp(96px, 12vw, 176px); }
+.ac-nutri{ background: #000; color: var(--blanc); padding-block: clamp(120px, 15vw, 220px); }
 .ac-nutri-grid{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(36px, 6vw, 96px); align-items: center; }
 .ac-cit{ display: grid; grid-template-columns: clamp(84px, 9vw, 128px) minmax(0, 1fr); gap: clamp(16px, 2.4vw, 30px); align-items: center; margin: clamp(40px, 5vw, 64px) 0; }
 .ac-cit-buste{ width: 100%; height: auto; }
@@ -808,12 +808,24 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 .formules{
   position: relative; isolation: isolate; overflow: hidden;
   background: #000; color: var(--blanc);
-  padding-block: clamp(40px, 6vw, 80px) clamp(110px, 13vw, 190px);
+  padding-block: clamp(70px, 9vw, 130px) clamp(140px, 17vw, 250px);
 }
 .formules-lum{
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
   background:
     radial-gradient(52vmax 34vmax at var(--lx, 50%) var(--ly, 40%), rgba(255,255,255,.085), rgba(255,255,255,.03) 38%, transparent 70%);
+}
+/* Le faisceau d'une lampe suspendue au-dessus de la section : il se
+   balance (--ang), s'amortit, puis s'éteint presque (--faisceau). Son angle
+   et son intensité sont posés par le script, à chaque image, depuis l'heure :
+   jamais par une animation CSS, qu'une page qui ne peint pas laisserait figée. */
+.formules-lum::after{
+  content: ''; position: absolute; left: 50%; top: -6%; width: 300vmax; height: 220vmax;
+  transform-origin: 50% 0; transform: translateX(-50%) rotate(var(--ang, 0deg));
+  opacity: var(--faisceau, 0);
+  background: conic-gradient(at 50% 0%, transparent 0deg 165deg, rgba(255,255,255,.14) 172deg, rgba(255,255,255,.28) 180deg, rgba(255,255,255,.14) 188deg, transparent 195deg 360deg);
+  -webkit-mask-image: radial-gradient(farthest-side at 50% 0%, #000 0, rgba(0,0,0,.6) 22%, transparent 42%);
+          mask-image: radial-gradient(farthest-side at 50% 0%, #000 0, rgba(0,0,0,.6) 22%, transparent 42%);
 }
 .ac-separateur{ display: block; width: min(320px, 46vw); height: 3px; background: var(--blanc); margin: 0 auto clamp(64px, 8vw, 110px); }
 .formules-titre{ font-size: clamp(1.9rem, 3.6vw, 2.9rem); margin-bottom: clamp(36px, 4.4vw, 56px); padding-left: clamp(0px, 1.4vw, 20px); }
@@ -844,7 +856,9 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
 }
-.metal-in{ position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: clamp(34px, 4.6vw, 58px) 14px 14px; }
+/* Le nom puis le prix, centrés et l'un sous l'autre, dans le haut de la
+   carte (maquette du 28/11) ; la légende reste en bas. */
+.metal-in{ position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 22% 14px 14px; }
 .metal h3{
   position: relative; z-index: 2; text-align: center;
   font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase;
@@ -859,7 +873,7 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 }
 .metal-img.zoom{ object-position: 50% 50%; opacity: .92; }
 .metal-prix{
-  position: relative; z-index: 2; margin-top: auto; margin-bottom: clamp(14px, 2vw, 24px);
+  position: relative; z-index: 2; margin-top: clamp(26px, 5vw, 64px);
   display: flex; align-items: flex-end; gap: 8px; text-shadow: 0 2px 18px rgba(0,0,0,.8);
 }
 .metal-prix b{ font-family: var(--expo); font-stretch: 125%; font-weight: 900; font-size: clamp(2.4rem, 4.2vw, 3.5rem); line-height: .8; }
@@ -872,7 +886,7 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
   text-transform: uppercase; letter-spacing: .06em; padding: 6px 16px; margin-bottom: 4px;
 }
 .metal-legende{
-  position: relative; z-index: 2; width: 100%;
+  position: relative; z-index: 2; width: 100%; margin-top: auto;
   background: linear-gradient(90deg, #FFFFFF, #F1F1F3 62%, rgba(255,255,255,.9));
   color: #18181B; font-style: italic; font-weight: 600; font-size: clamp(.72rem, .95vw, .84rem); line-height: 1.3;
   padding: 12px 16px; border-radius: 3px;
@@ -949,7 +963,7 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 }
 
 /* ── Vous préparez un objectif ? ─────────────────────────── */
-.ac-objectif{ background: #000; color: var(--blanc); text-align: center; padding-block: clamp(110px, 14vw, 200px); }
+.ac-objectif{ background: #000; color: var(--blanc); text-align: center; padding-block: clamp(140px, 17vw, 250px); }
 .ac-epreuves{ display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 560px; margin: clamp(44px, 5vw, 64px) auto clamp(44px, 5vw, 60px); }
 .ac-epreuves a{
   width: 156px; height: 84px; display: grid; place-content: center; text-decoration: none;

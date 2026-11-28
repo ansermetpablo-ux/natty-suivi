@@ -374,39 +374,64 @@ var FIN = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)
         m.style.opacity = (.1 + .9 * borne((p - seuil) * mots.length / 2.2)).toFixed(3);
       });
     }
-    /* Les formules : une lumière traverse la section en diagonale. */
+    /* Les formules : la lampe se balance une fois quand la section arrive,
+       puis seuls les reflets suivent le défilement. */
     if (form && !CALME) {
       var rf = form.getBoundingClientRect();
-      var pf = borne((H - rf.top) / (rf.height + H * .35));
-      var lx = 8 + pf * 84, ly = -10 + pf * 110;
-      form.style.setProperty('--lx', lx.toFixed(1) + '%');
-      form.style.setProperty('--ly', ly.toFixed(1) + '%');
-      form.style.setProperty('--lp', pf.toFixed(3));
-      var ly_px = rf.top + rf.height * ly / 100;
-      lums.forEach(function(e){
-        var re = e.getBoundingClientRect();
-        var centre = re.top + re.height / 2;
-        /* Un élément s'éclaire quand la lumière arrive à sa hauteur, et le
-           reste : ce qui a été découvert ne retourne pas au noir. */
-        var l = borne((ly_px - centre + H * .38) / (H * .42));
-        var deja = parseFloat(e.getAttribute('data-l') || '0');
-        if (l < deja) l = deja;
-        e.setAttribute('data-l', l.toFixed(3));
-        e.style.setProperty('--l', l.toFixed(3));
-      });
-      /* Le reflet glisse avec le défilement : sa place dépend de celle de
-         la carte dans l'écran. */
-      cartes.forEach(function(c){
+      if (!balancement.debut && rf.top < H * .55 && rf.bottom > 0) lancer();
+      if (balancement.fini) cartes.forEach(function(c){
         var rc = c.getBoundingClientRect();
         var t = borne((H - rc.top) / (H + rc.height));
         c.style.setProperty('--sx', (-60 + t * 220).toFixed(1) + '%');
-        var hx = ((rf.left + rf.width * lx / 100) - rc.left) / rc.width * 100;
-        var hy = (ly_px - rc.top) / rc.height * 100;
-        c.style.setProperty('--hx', hx.toFixed(1) + '%');
-        c.style.setProperty('--hy', hy.toFixed(1) + '%');
       });
     }
   }
+
+  /* ── La lampe : un balancement amorti, réglé sur l'heure ────────
+     beam(t) = A·e^(−t/τ)·cos(2πt/P), en degrés (positif = vers la droite).
+     Chaque élément s'allume quand le faisceau passe sur lui et le reste ; à
+     la fin, tout est éclairé. L'heure, pas le nombre d'images : un onglet
+     bridé ou un téléphone lent arrive au même état, au même moment. */
+  var balancement = { debut: 0, fini: false };
+  var A = -44, TAU = 1150, PER = 1900, DUREE = 3300;
+  function angleDe(e, px, py){
+    var r = e.getBoundingClientRect();
+    return Math.atan2(r.left + r.width / 2 - px, Math.max(1, r.top + r.height / 2 - py)) * 180 / Math.PI;
+  }
+  function image(){
+    var t = Date.now() - balancement.debut;
+    var rf = form.getBoundingClientRect();
+    var px = rf.left + rf.width / 2, py = rf.top - rf.height * .06;
+    var amorti = t >= DUREE ? 0 : A * Math.exp(-t / TAU) * Math.cos(2 * Math.PI * t / PER);
+    var montee = borne(t / 350), fin = borne((t - DUREE + 700) / 700);
+    form.style.setProperty('--ang', (-amorti).toFixed(2) + 'deg');
+    form.style.setProperty('--faisceau', (montee * (1 - .7 * fin)).toFixed(3));
+    form.style.setProperty('--lx', (50 + Math.tan(amorti * Math.PI / 180) * 38).toFixed(1) + '%');
+    form.style.setProperty('--ly', (20 + 25 * montee).toFixed(1) + '%');
+    lums.forEach(function(e){
+      var proche = borne(1 - Math.abs(angleDe(e, px, py) - amorti) / 15) * montee;
+      var l = Math.max(parseFloat(e.getAttribute('data-l') || '0'), proche, fin);
+      e.setAttribute('data-l', l.toFixed(3));
+      e.style.setProperty('--l', l.toFixed(3));
+    });
+    cartes.forEach(function(c){
+      var rc = c.getBoundingClientRect(), a = angleDe(c, px, py);
+      c.style.setProperty('--sx', (50 + (amorti - a) * 3.2).toFixed(1) + '%');
+      var hx = (px + Math.tan(amorti * Math.PI / 180) * (rc.top + rc.height * .3 - py) - rc.left) / rc.width * 100;
+      c.style.setProperty('--hx', hx.toFixed(1) + '%');
+      c.style.setProperty('--hy', '18%');
+    });
+    if (t >= DUREE) { balancement.fini = true; maj(); return; }
+    requestAnimationFrame(image);
+  }
+  function lancer(){
+    balancement.debut = Date.now();
+    requestAnimationFrame(image);
+    /* Filet : sans image (onglet caché, page qui ne peint pas), l'état final
+       est posé quand même — personne ne doit retrouver des formules noires. */
+    setTimeout(function(){ if (!balancement.fini) image(); }, DUREE + 400);
+  }
+
   addEventListener('scroll', maj, { passive: true });
   addEventListener('resize', maj);
   maj();
