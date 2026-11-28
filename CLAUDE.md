@@ -315,28 +315,35 @@ Login) : gardées, masquées.
 (Pablo Ansermet, Anatole Bouhours, Antoine Canivet, Ferreol Weisman-Morel), Pablo
 directeur de la publication. Ne pas réintroduire le portable personnel.
 
-#### L'ouverture de l'accueil : vidéo, présentation, Made For Me (2026-11-25)
-Le haut de `nouveau.html` est refait. L'ancien héros (photo + « Des plats de chef au bureau »),
-le bandeau de preuves et le manifeste ont disparu ; trois blocs les remplacent.
-1. **Fond vidéo plein écran** : `video/accueil.mp4`, 22 s, 1,7 Mo, avec l'affiche
-   `img/accueil-fond.webp`. Le montage est fait dans le fichier lui-même : il alterne quatre
-   rushes du chef (C0012, C0007, C0049, C0064, issus des WeTransfer du 29/09) et quatre clips de
-   sport générés (boxeur, deux dunks, football). Il porte un étalonnage sombre et des fondus de
-   0,5 s. Une seule requête, rien à synchroniser dans la page. Le texte est posé sur la vidéo,
-   donc en couleurs écrites en dur, quel que soit le thème. Sous `prefers-reduced-motion`,
-   l'affiche reste fixe. Un bouton pause est prévu.
-   ⚠️ Pour refaire le montage, la commande ffmpeg et ses fenêtres de temps sont dans le message
-   du commit.
-2. **Présentation** : la citation « À propos » et un lien texte sobre, « Tester notre
-   entraînement → », vers `narration.html`.
-3. **Made For Me** : un carrousel au format d'une publication Instagram (`#made`). Les photos
-   carrées sont dans `img/made/`, tirées du PDF « Site internet ». Le défilement est natif,
-   avec compteur, points et flèches. Deux taps rapprochés partent de la CIBLE du premier, pas de
-   la position atteinte à mi-défilement.
-- `scripts/page-vers-wix.mjs` réécrit désormais aussi `video/…` et `poster=` vers Vercel, et
-  retire les `<video>` du texte SEO.
-- ⚠️ Les deux vidéos Instagram fournies (squat, Hyrox) ne sont **pas** utilisées : ce sont des
-  contenus de tiers, sans droits connus.
+#### L'accueil, refonte noire et cinématique (2026-11-28)
+`nouveau.html` suit la maquette de Pablo « Des repas alliant la performance et la gastronomie »
+(Téléchargements, 1366 × 5134). Tout est noir pur, titres en **Archivo étendu** (`--expo`,
+`font-stretch:125%`, 800-900), texte en Poppins. Cinq blocs : ouverture vidéo · « La nutrition
+gastronomique » (buste et citation d'Aristote, mosaïque de trois photos) · « Les formules »
+(Classique 9 € et Made For Me 10 €) · « Le fonctionnement » · « Vous préparez un objectif ? ».
+L'ancienne carte des plats, le panier, la FAQ et le carrousel ont quitté l'accueil.
+- **Intro** : écran noir, le titre se frappe lettre à lettre, puis le noir s'efface sur la vidéo
+  et le menu paraît. Les heures des lettres sont fixées d'avance et chaque tour affiche toutes
+  celles qui sont dues : dans un onglet caché les minuteurs ne tournent qu'une fois par seconde.
+  Filet CSS à 7 s ; `prefers-reduced-motion` affiche l'état final.
+- **Vidéo** : découpe → HYROX → le chef → squat → papillote, 13,8 s en boucle, fondus de 0,6 s.
+  Deux fichiers : `video/accueil.mp4` (1280 × 720) et `video/accueil-portrait.mp4` (720 × 1280),
+  choisis par `<source media="(max-aspect-ratio: 4/5)">` (les plans de sport sont verticaux).
+- **Défilement** : `[data-rv]` sort du noir à l'entrée dans l'écran ; la citation s'allume mot
+  à mot (`--cp`) ; dans « Les formules », une lumière traverse la section en diagonale (`--lx`,
+  `--ly`) et découvre chaque `[data-lum]` (`--l`, qui ne redescend jamais). Toutes ces valeurs
+  sont lues DANS l'événement `scroll`.
+- **Cartes métal** (`.metal`) : arête en dégradé masqué, reflet qui glisse avec le défilement
+  (`--sx`), tache de la lumière de la section (`--hx/--hy`), inclinaison de 5° au plus vers la
+  souris (`--rx/--ry`, pointeur fin seulement). Les CTA `.brille` ont un coup de brillance
+  toutes les 4,6 s.
+- L'accueil force `data-theme="dark"` et `--bg:#000` sur la racine (l'hôte dans Wix).
+- ⚠️ **Le lien Google Fonts était cassé depuis le 25/11** (`Poppins:ital,wght,300…` → 400) :
+  Poppins ne se chargeait nulle part. Corrigé, et Archivo ajouté, dans les pages et `POLICES`.
+- ⚠️ `menuPourApp` cherche désormais `<header class="nav…` (le menu porte `nav nav-noir`).
+- 🔴 **Photos et vidéos de tiers** : les deux clips de sport (HYROX, PureFitHealth) viennent
+  d'Instagram, les photos de plats et d'athlètes sont des images trouvées (Under Armour visible,
+  filigrane « beyondeverybite » rogné sur la souris d'agneau). Droits à obtenir avant publication.
 
 #### Le test de préparation (`preparation.html` + `assets/preparation.js`, 2026-11-25)
 Lien « Tester ma préparation » dans la présentation de l'accueil. Page autonome, sans

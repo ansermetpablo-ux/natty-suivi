@@ -26,7 +26,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const POLICES = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Poppins:ital,wght,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap';
+const POLICES = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Archivo:wdth,wght@125,700;125,800;125,900&display=swap';
 const BASE = 'https://natty-suivi.vercel.app/';
 
 function entre(t, a, b, depuis = 0) {
@@ -90,9 +90,9 @@ export function menuPourApp(page, liens) {
   for (const m of html.matchAll(/<link rel="stylesheet" href="(?!https?:)([^"]+)">/g)) {
     css += readFileSync(join(dirname(page), m[1]), 'utf8') + '\n';
   }
-  const i = html.indexOf('<header class="nav">');
+  const i = html.search(/<header class="nav[" ]/);
   const j = html.indexOf('</header>', i);
-  if (i < 0 || j < 0) throw new Error(`${page} : <header class="nav"> introuvable`);
+  if (i < 0 || j < 0) throw new Error(`${page} : <header class="nav…"> introuvable`);
   const accueil = liens['nouveau.html'].attribut;
   const nav = reecrireLiens(html.slice(i, j + '</header>'.length), liens)
     .replace(/href="#/g, `href="@@${accueil}@@#`);
