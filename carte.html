@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="fr" data-theme="dark" style="--bg:#000;--surface:#0A0A0C">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Natty — La carte</title>
+<meta name="description" content="Composez votre semaine Natty : au moins quatre plats de chef, calibrés sur vos besoins, livrés en Île-de-France.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="/natty-favicon-32.png">
+<!--
+  ════════════════════════════════════════════════════════════════
+  Natty — la commande « Classique », à la carte (28/11/2026).
+
+  Cinq étapes, une à l'écran : la carte (4 plats au moins) · vos
+  besoins (profil, dépense, objectif, durée — les formules de l'app,
+  lues dans assets/core.js, jamais recopiées) · le nombre de semaines ·
+  la livraison (adresse obligatoire, Île-de-France seulement, date à
+  J+7 au plus tôt) · le récapitulatif et le paiement.
+
+  Le paiement passe par /api/checkout en mode « abonnement » (9 € le
+  plat, la quantité × le nombre de semaines). Le webhook crée le bon de
+  commande que lit le CRM, et Stripe ramène sur mes-commandes.html.
+  Le profil saisi à l'étape 2 est écrit dans `onboarding` au moment de
+  payer : c'est là que la production lit la cible de chaque portion
+  (45 % du besoin du jour, cibleClient d'admin-production.js).
+  ════════════════════════════════════════════════════════════════
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Archivo:wdth,wght@125,700;125,800;125,900&display=swap">
+<link rel="stylesheet" href="css/natty.css">
+<style>
+  body{ background:#000; }
+  .ct-tete{ position: sticky; top: 0; z-index: 30; background: rgba(0,0,0,.82); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .ct-tete .wrap{ display: flex; align-items: center; gap: 18px; min-height: 64px; }
+  .ct-tete .wordmark{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: .3em; font-size: 1rem; margin-right: auto; }
+  .ct-pas{ display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .ct-pas li{ width: 26px; height: 3px; background: rgba(255,255,255,.16); transition: background .4s; }
+  .ct-pas li.fait{ background: rgba(255,255,255,.55); }
+  .ct-pas li.ici{ background: #fff; }
+  main.ct{ padding: clamp(40px, 6vw, 80px) 0 160px; color: var(--blanc); }
+  .ct-etape[hidden]{ display: none; }
+  .ct-etape{ animation: ctEntre .6s cubic-bezier(.2,.7,.2,1); }
+  @keyframes ctEntre{ from{ opacity: 0; transform: translateY(14px); } }
+  .ct-titre{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: clamp(1.7rem, 3.8vw, 3rem); line-height: .92; letter-spacing: -.01em; }
+  .ct-sous{ margin-top: 14px; color: var(--gris); font-weight: 300; font-size: 1.02rem; max-width: 46em; }
+
+  /* ── La carte : les plats en plaques de métal, sans les effets ── */
+  .ct-grille{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 22px; margin-top: clamp(32px, 4vw, 52px); }
+  .pm{
+    position: relative; isolation: isolate; overflow: hidden; border-radius: 20px;
+    background: linear-gradient(162deg, #17171A 0%, #08080A 34%, #000 58%, #0A0A0C 82%, #121215 100%);
+    display: flex; flex-direction: column; min-height: 430px;
+  }
+  .pm::before{
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; z-index: 3; pointer-events: none;
+    background: linear-gradient(140deg, rgba(255,255,255,.55), rgba(255,255,255,.07) 28%, rgba(255,255,255,.05) 64%, rgba(255,255,255,.35));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  .pm.pris::before{ background: linear-gradient(140deg, #fff, rgba(255,255,255,.45) 40%, #fff); }
+  .pm h3{ position: relative; z-index: 2; padding: 26px 20px 0; text-align: center; font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: 1.15rem; line-height: 1; min-height: 2.6em; }
+    /* Les photos des plats sont sur fond BLANC : un masque rond ne garde que
+     l'assiette, sans quoi une bande blanche barrerait chaque carte noire. */
+  .pm img{ display: block; width: 230px; height: 230px; margin: 14px auto 6px; object-fit: cover; border-radius: 50%;
+    -webkit-mask-image: radial-gradient(circle, #000 55%, transparent 64%); mask-image: radial-gradient(circle, #000 55%, transparent 64%); }
+  .pm p{ padding: 0 22px; color: var(--gris); font-size: .84rem; line-height: 1.45; font-weight: 300; text-align: center; }
+  .pm-pied{ margin-top: auto; padding: 18px 18px 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; z-index: 2; }
+  .tag{ display: inline-block; background: var(--blanc); color: #0B0B0D; transform: skewX(-14deg); font-family: var(--expo); font-stretch: 125%; font-weight: 800; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; padding: 6px 14px; }
+  .tag > span{ display: inline-block; transform: skewX(14deg); }
+  .compteur{ display: flex; align-items: center; gap: 4px; background: #0E0E10; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 4px; }
+  .compteur button{ width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--blanc); font-size: 1.15rem; line-height: 1; }
+  .compteur button:hover{ background: rgba(255,255,255,.08); }
+  .compteur b{ min-width: 22px; text-align: center; font-family: var(--expo); font-stretch: 125%; font-weight: 800; }
+
+  /* ── Formulaires ─────────────────────────────────────────── */
+  .ct-bloc{ margin-top: clamp(30px, 4vw, 48px); max-width: 760px; }
+  .ct-lab{ display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--gris); margin-bottom: 12px; font-weight: 500; }
+  .ct-pills{ display: flex; flex-wrap: wrap; gap: 8px; }
+  .ct-pills button{ border: 1px solid rgba(255,255,255,.14); background: #0A0A0C; color: var(--blanc); border-radius: 999px; padding: 11px 18px; font-size: .92rem; text-align: left; }
+  .ct-pills button small{ display: block; color: var(--gris); font-size: .72rem; margin-top: 2px; }
+  .ct-pills button[aria-pressed="true"]{ background: var(--blanc); color: #0B0B0D; border-color: var(--blanc); }
+  .ct-pills button[aria-pressed="true"] small{ color: #55555E; }
+  .ct-champs{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .ct-champs.deux{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ct-champ{ display: flex; flex-direction: column; gap: 8px; }
+  .ct-champ.large{ grid-column: 1 / -1; }
+  .ct-champ span{ font-size: .74rem; color: var(--gris); }
+  .ct-champ input{ background: #0A0A0C; border: 1px solid rgba(255,255,255,.14); color: var(--blanc); border-radius: 12px; padding: 14px 16px; font: inherit; font-size: 1rem; width: 100%; }
+  .ct-champ input:focus{ outline: none; border-color: rgba(255,255,255,.6); }
+  .ct-champ input[aria-invalid="true"]{ border-color: #FF453A; }
+  .ct-erreur{ margin-top: 12px; color: #FF6A60; font-size: .88rem; }
+  .ct-erreur[hidden]{ display: none; }
+  @media (max-width: 600px){ .ct-champs{ grid-template-columns: 1fr 1fr; } }
+
+  /* ── Le résultat des besoins ─────────────────────────────── */
+  .ct-besoin{ margin-top: 34px; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 24px; max-width: 760px; background: linear-gradient(162deg, #121215, #000 60%); }
+  .ct-besoin-l{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .ct-besoin-l div small{ display: block; color: var(--gris); font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; }
+  .ct-besoin-l div b{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; font-size: clamp(1.3rem, 2.6vw, 1.9rem); }
+  .ct-besoin p{ margin-top: 16px; color: var(--gris); font-size: .85rem; line-height: 1.5; }
+  .ct-besoin .macros{ margin-top: 12px; display: flex; gap: 16px; flex-wrap: wrap; font-size: .9rem; }
+  @media (max-width: 600px){ .ct-besoin-l{ grid-template-columns: 1fr; } }
+
+  /* ── Le nombre de semaines ──────────────────────────────── */
+  .ct-semaines{ margin-top: clamp(36px, 5vw, 60px); display: flex; align-items: center; gap: clamp(18px, 4vw, 40px); }
+  .ct-semaines button{ width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: #0A0A0C; color: var(--blanc); font-size: 1.8rem; line-height: 1; }
+  .ct-semaines button:disabled{ opacity: .3; }
+  .ct-sem-n{ text-align: center; min-width: 4.2em; }
+  .ct-sem-n b{ display: block; font-family: var(--expo); font-stretch: 125%; font-weight: 900; font-size: clamp(4rem, 12vw, 7.5rem); line-height: .85; }
+  .ct-sem-n span{ text-transform: uppercase; letter-spacing: .18em; font-size: .78rem; color: var(--gris); }
+  .ct-somme{ margin-top: 34px; font-size: 1rem; line-height: 1.6; color: rgba(244,244,247,.86); max-width: 40em; }
+  .ct-somme b{ color: var(--blanc); }
+
+  /* ── Les dates ──────────────────────────────────────────── */
+  .ct-dates{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .ct-dates button{ border: 1px solid rgba(255,255,255,.12); background: #0A0A0C; color: var(--blanc); border-radius: 14px; padding: 12px 4px; text-align: center; font-size: .78rem; text-transform: capitalize; }
+  .ct-dates button b{ display: block; font-family: var(--expo); font-stretch: 125%; font-weight: 800; font-size: 1.35rem; margin: 2px 0; }
+  .ct-dates button[aria-pressed="true"]{ background: var(--blanc); color: #0B0B0D; }
+  .ct-sem-lab{ grid-column: 1 / -1; font-size: .72rem; color: var(--gris); margin-top: 8px; }
+
+  /* ── Le récapitulatif ───────────────────────────────────── */
+  .ct-recap{ margin-top: 34px; max-width: 760px; border-top: 1px solid rgba(255,255,255,.1); }
+  .ct-recap div{ display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: .95rem; }
+  .ct-recap div span:first-child{ color: var(--gris); }
+  .ct-recap div span:last-child{ text-align: right; }
+  .ct-recap .total span:last-child{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; font-size: 1.4rem; }
+  .ct-compte{ margin-top: 26px; padding: 20px; border: 1px solid rgba(255,255,255,.12); border-radius: 18px; max-width: 760px; }
+  .ct-compte[hidden]{ display: none; }
+  .ct-compte p{ color: var(--gris); font-size: .9rem; margin-bottom: 14px; }
+  .ct-compte .btn{ margin: 0 8px 8px 0; }
+  .ct-cgv{ display: flex; gap: 12px; align-items: flex-start; margin-top: 22px; font-size: .88rem; color: var(--gris); max-width: 760px; }
+  .ct-cgv input{ width: 20px; height: 20px; accent-color: #fff; flex: none; margin-top: 1px; }
+
+  /* ── La barre du bas ─────────────────────────────────────── */
+  .ct-barre{ position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: linear-gradient(180deg, transparent, rgba(0,0,0,.92) 32%); padding: 34px 0 calc(18px + env(safe-area-inset-bottom)); }
+  .ct-barre .wrap{ display: flex; align-items: center; gap: 14px; }
+  .ct-msg{ flex: 1 1 0; min-width: 0; font-size: .88rem; line-height: 1.35; color: var(--gris); }
+  .ct-msg b{ color: var(--blanc); font-weight: 600; }
+  .ct-retour{ flex: none; background: transparent; border: 1px solid rgba(255,255,255,.18); color: var(--blanc); border-radius: 999px; width: 50px; height: 50px; }
+  .ct-retour[hidden]{ display: none; }
+  .ct-suite{ flex: none; width: auto; min-width: 0; padding: 16px 34px; font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: .95rem; }
+  .ct-suite:disabled{ opacity: .35; cursor: default; }
+  .ct-suite:disabled::after{ display: none; }
+  @media (max-width: 600px){ .ct-suite{ padding: 14px 20px; font-size: .82rem; } .ct-barre .wrap{ gap: 10px; } }
+  .ct-toast{ position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--blanc); color: #0B0B0D; padding: 12px 20px; border-radius: 999px; font-size: .9rem; transition: .3s; z-index: 40; pointer-events: none; }
+  .ct-toast.on{ opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<header class="ct-tete">
+  <div class="wrap">
+    <a class="wordmark" href="https://www.natty-nutrition.com/">NATTY</a>
+    <ol class="ct-pas" id="pas" aria-label="Étapes"><li></li><li></li><li></li><li></li><li></li></ol>
+  </div>
+</header>
+
+<main class="ct">
+  <div class="wrap">
+
+    <section class="ct-etape" id="e1">
+      <h1 class="ct-titre">La carte</h1>
+      <p class="ct-sous">Choisissez au moins quatre plats pour votre semaine. Chacun sera dosé sur vos besoins.</p>
+      <div class="ct-grille" id="grille"></div>
+    </section>
+
+    <section class="ct-etape" id="e2" hidden>
+      <h1 class="ct-titre">Vos besoins</h1>
+      <p class="ct-sous">Les mêmes calculs que dans l'application : votre profil, votre dépense, votre objectif et sa durée. Ils fixent la portion de chaque plat.</p>
+
+      <div class="ct-bloc">
+        <span class="ct-lab">Profil</span>
+        <div class="ct-pills" data-champ="sexe">
+          <button type="button" data-v="homme">Homme</button>
+          <button type="button" data-v="femme">Femme</button>
+        </div>
+        <div class="ct-champs" style="margin-top:12px">
+          <label class="ct-champ"><span>Âge</span><input id="age" type="number" inputmode="numeric" min="14" max="99" placeholder="30"></label>
+          <label class="ct-champ"><span>Taille (cm)</span><input id="taille" type="number" inputmode="numeric" min="120" max="230" placeholder="178"></label>
+          <label class="ct-champ"><span>Poids (kg)</span><input id="poids" type="number" inputmode="decimal" min="35" max="250" step="0.5" placeholder="75"></label>
+        </div>
+      </div>
+
+      <div class="ct-bloc">
+        <span class="ct-lab">Votre dépense</span>
+        <div class="ct-pills" data-champ="activite">
+          <button type="button" data-v="sedentaire">Sédentaire<small>bureau, peu de marche</small></button>
+          <button type="button" data-v="leger">Peu actif<small>1 à 3 séances par semaine</small></button>
+          <button type="button" data-v="modere">Actif<small>3 à 5 séances par semaine</small></button>
+          <button type="button" data-v="actif">Très actif<small>6 séances ou métier physique</small></button>
+        </div>
+      </div>
+
+      <div class="ct-bloc">
+        <span class="ct-lab">Objectif</span>
+        <div class="ct-pills" data-champ="but">
+          <button type="button" data-v="perdre">Perdre du poids</button>
+          <button type="button" data-v="maintenir">Maintenir</button>
+          <button type="button" data-v="prendre">Prendre de la masse</button>
+        </div>
+        <div class="ct-champs deux" id="champsObjectif" style="margin-top:12px">
+          <label class="ct-champ"><span>Combien de kilos</span><input id="kg" type="number" inputmode="decimal" min="1" max="40" step="0.5" placeholder="4"></label>
+          <label class="ct-champ"><span>En combien de semaines</span><input id="semObj" type="number" inputmode="numeric" min="2" max="52" placeholder="auto"></label>
+        </div>
+      </div>
+
+      <div class="ct-besoin" id="besoin" hidden></div>
+    </section>
+
+    <section class="ct-etape" id="e3" hidden>
+      <h1 class="ct-titre">Combien de semaines</h1>
+      <p class="ct-sous">Vos plats sont livrés chaque semaine pendant la durée choisie, puis la formule se renouvelle. Résiliable à tout moment.</p>
+      <div class="ct-semaines">
+        <button type="button" id="semMoins" aria-label="Une semaine de moins">−</button>
+        <div class="ct-sem-n"><b class="num" id="semN">2</b><span id="semLab">semaines</span></div>
+        <button type="button" id="semPlus" aria-label="Une semaine de plus">+</button>
+      </div>
+      <div class="ct-pills" id="semRapides" style="margin-top:28px">
+        <button type="button" data-n="1">1 semaine</button>
+        <button type="button" data-n="2">2 semaines</button>
+        <button type="button" data-n="4">1 mois</button>
+        <button type="button" data-n="8">2 mois</button>
+      </div>
+      <p class="ct-somme" id="semSomme"></p>
+    </section>
+
+    <section class="ct-etape" id="e4" hidden>
+      <h1 class="ct-titre">La livraison</h1>
+      <p class="ct-sous">Nous livrons à Paris et en Île-de-France, au plus tôt sept jours après votre commande.</p>
+      <div class="ct-bloc">
+        <span class="ct-lab">Adresse</span>
+        <div class="ct-champs">
+          <label class="ct-champ large"><span>Numéro et rue</span><input id="rue" autocomplete="street-address" placeholder="110 rue de Belleville"></label>
+          <label class="ct-champ large"><span>Complément (bâtiment, étage, code)</span><input id="complement" placeholder="Facultatif"></label>
+          <label class="ct-champ"><span>Code postal</span><input id="cp" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="75020"></label>
+          <label class="ct-champ" style="grid-column: span 2"><span>Ville</span><input id="ville" autocomplete="address-level2" placeholder="Paris"></label>
+        </div>
+        <p class="ct-erreur" id="horsZone" hidden>Nous ne livrons pas encore à cette adresse : uniquement Paris et l'Île-de-France (75, 77, 78, 91, 92, 93, 94, 95).</p>
+      </div>
+      <div class="ct-bloc">
+        <span class="ct-lab">Première livraison</span>
+        <div class="ct-dates" id="dates"></div>
+      </div>
+      <div class="ct-bloc">
+        <span class="ct-lab">Créneau</span>
+        <div class="ct-pills" id="creneaux"></div>
+      </div>
+    </section>
+
+    <section class="ct-etape" id="e5" hidden>
+      <h1 class="ct-titre">Récapitulatif</h1>
+      <div class="ct-recap" id="recap"></div>
+      <div class="ct-compte" id="compte" hidden>
+        <p>Un compte est nécessaire pour suivre votre commande dans « Mes commandes » et retrouver vos quantités dans l'application.</p>
+        <a class="btn primary sm" id="lienInscription" href="login.html?inscription=1">Créer mon compte</a>
+        <a class="btn ghost sm" id="lienConnexion" href="login.html">J'ai déjà un compte</a>
+      </div>
+      <label class="ct-cgv"><input type="checkbox" id="cgv"><span>J'accepte les <a href="cgv.html" target="_blank" rel="noopener">conditions générales de vente</a>.</span></label>
+    </section>
+  </div>
+</main>
+
+<div class="ct-barre">
+  <div class="wrap">
+    <button class="ct-retour" id="btnRetour" type="button" aria-label="Étape précédente" hidden>‹</button>
+    <span class="ct-msg" id="msg"></span>
+    <button class="btn ac-cta ct-suite brille" id="btnSuite" type="button">Continuer</button>
+  </div>
+</div>
+<div class="ct-toast" id="toast" role="status"></div>
+
+<script src="/data/plats.js"></script>
+<script src="/assets/core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var CAT = window.NATTY_CATALOGUE || { plats: [], prix: { abonnement: 9 } };
+  var PLATS = (CAT.plats || []).filter(function (p) { return p.coherent !== false; });
+  var PRIX = (CAT.prix && CAT.prix.abonnement) || 9;
+  /* 4 plats au moins (décision du 28/11/2026). 10 au plus : c'est la borne
+     du serveur pour une semaine d'abonnement (REPAS_MAX, api/checkout.js). */
+  var MIN = 4, MAX = 10, SEM_MIN = 1, SEM_MAX = 12;
+  var CP_IDF = /^(75|77|78|91|92|93|94|95)\d{3}$/;
+  var CRENEAUX = ['11h30 – 13h30', '12h – 14h', '18h – 20h', '19h – 21h'];
+  /* Les coefficients d'activité de l'app (onboarding.html, suivi.html). */
+  var ACT = { sedentaire: 1.2, leger: 1.375, modere: 1.55, actif: 1.725 };
+  var CLE = 'natty_carte';
+  var etat = { etape: 1, plats: {}, sexe: '', age: '', taille: '', poids: '', activite: '', but: '', kg: '', semObj: '',
+               semaines: 2, rue: '', complement: '', cp: '', ville: '', date: '', creneau: '' };
+
+  function sauver() { try { sessionStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {} }
+  function lire() { try { var s = JSON.parse(sessionStorage.getItem(CLE) || 'null'); if (s) etat = Object.assign(etat, s); } catch (e) {} }
+  function eur(n) { return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
+  function nb(n) { return Math.round(n).toLocaleString('fr-FR'); }
+  function nbPlats() { var t = 0; for (var k in etat.plats) t += etat.plats[k]; return t; }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2800); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ── 1. La carte ───────────────────────────────────────────── */
+  function dessinerCarte() {
+    $('grille').innerHTML = PLATS.map(function (p) {
+      var n = etat.plats[p.id] || 0;
+      return '<article class="pm' + (n ? ' pris' : '') + '">'
+        + '<h3>' + esc(p.nom) + '</h3>'
+        + '<img src="/' + esc(p.photo) + '" alt="' + esc(p.nom) + '" loading="lazy">'
+        + '<p>' + esc(p.description || '') + '</p>'
+        + '<div class="pm-pied"><span class="tag"><span>' + eur(PRIX) + ' / repas</span></span>'
+        + '<div class="compteur"><button type="button" data-moins="' + p.id + '" aria-label="Retirer">−</button><b class="num">' + n + '</b>'
+        + '<button type="button" data-plus="' + p.id + '" aria-label="Ajouter">+</button></div></div>'
+        + '</article>';
+    }).join('');
+  }
+  $('grille').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-plus],[data-moins]'); if (!b) return;
+    var id = b.getAttribute('data-plus') || b.getAttribute('data-moins');
+    var plus = b.hasAttribute('data-plus');
+    if (plus && nbPlats() >= MAX) { toast(MAX + ' plats au plus par semaine'); return; }
+    etat.plats[id] = Math.max(0, (etat.plats[id] || 0) + (plus ? 1 : -1));
+    if (!etat.plats[id]) delete etat.plats[id];
+    sauver(); dessinerCarte(); majBarre();
+  });
+
+  /* ── 2. Les besoins ────────────────────────────────────────── */
+  document.querySelectorAll('[data-champ]').forEach(function (g) {
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-v]'); if (!b) return;
+      etat[g.getAttribute('data-champ')] = b.getAttribute('data-v'); sauver(); peindreBesoins(); majBarre();
+    });
+  });
+  ['age', 'taille', 'poids', 'kg', 'semObj'].forEach(function (k) {
+    $(k).addEventListener('input', function () { etat[k] = $(k).value; sauver(); peindreBesoins(); majBarre(); });
+  });
+  function besoins() {
+    var age = +etat.age, t = +etat.taille, p = parseFloat(String(etat.poids).replace(',', '.'));
+    if (!etat.sexe || !(age >= 14) || !(t >= 120) || !(p >= 35) || !ACT[etat.activite] || !etat.but) return null;
+    var bmr = Math.round(10 * p + 6.25 * t - 5 * age + (etat.sexe === 'homme' ? 5 : -161));
+    var tdee = Math.round(bmr * ACT[etat.activite]);
+    var kg = etat.but === 'maintenir' ? 0 : Math.abs(parseFloat(String(etat.kg).replace(',', '.')) || 0) * (etat.but === 'perdre' ? -1 : 1);
+    var sem = kg ? (+etat.semObj || Natty.dureeConseillee(kg)) : 0;
+    var ecart = Natty.ecartObjectif(tdee, kg, sem);
+    var base = Natty.baseObjectif(tdee, kg, sem) || tdee;
+    var m = Natty.macrosJour(p, base, 0);
+    /* La part d'un repas : 45 % du besoin du jour, la règle de la production
+       (cibleClient, assets/admin-production.js). */
+    var r = { k: Math.round(base * .45 / 10) * 10, p: Math.round(m.p * .45), g: Math.round(m.g * .45), l: Math.round(m.l * .45) };
+    return { bmr: bmr, tdee: tdee, base: base, kg: kg, sem: sem, ecart: ecart, m: m, repas: r, poids: p };
+  }
+  function peindreBesoins() {
+    document.querySelectorAll('[data-champ]').forEach(function (g) {
+      var v = etat[g.getAttribute('data-champ')];
+      g.querySelectorAll('[data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
+    });
+    $('champsObjectif').hidden = !etat.but || etat.but === 'maintenir';
+    var B = besoins(), el = $('besoin');
+    if (!B) { el.hidden = true; return; }
+    el.hidden = false;
+    var obj = B.kg ? ' Pour ' + (B.kg > 0 ? 'prendre ' : 'perdre ') + Math.abs(B.kg).toLocaleString('fr-FR') + ' kg en ' + B.sem + ' semaines, '
+      + (B.ecart.kcal > 0 ? '+' : '') + nb(B.ecart.kcal) + ' kcal par jour.'
+      + (B.ecart.borne ? ' Ce rythme dépasse ce qui se tient sainement : comptez plutôt ' + B.ecart.semainesRealistes + ' semaines.' : '') : '';
+    el.innerHTML = '<div class="ct-besoin-l">'
+      + '<div><small>Votre dépense</small><b class="num">' + nb(B.tdee) + '</b> kcal</div>'
+      + '<div><small>Votre objectif</small><b class="num">' + nb(B.base) + '</b> kcal</div>'
+      + '<div><small>Chaque plat</small><b class="num">' + nb(B.repas.k) + '</b> kcal</div></div>'
+      + '<div class="macros"><span>Par plat : <b>' + B.repas.p + ' g</b> de protéines</span><span><b>' + B.repas.g + ' g</b> de glucides</span><span><b>' + B.repas.l + ' g</b> de lipides</span></div>'
+      + '<p>Métabolisme de base ' + nb(B.bmr) + ' kcal (Mifflin-St Jeor), multiplié par votre activité.' + obj
+      + ' Un plat couvre 45 % de votre journée. Ce sont des estimations ; votre nutritionniste les ajuste ensuite.</p>';
+  }
+
+  /* ── 3. Les semaines ───────────────────────────────────────── */
+  function peindreSemaines() {
+    var N = etat.semaines, n = nbPlats();
+    $('semN').textContent = N; $('semLab').textContent = N > 1 ? 'semaines' : 'semaine';
+    $('semMoins').disabled = N <= SEM_MIN; $('semPlus').disabled = N >= SEM_MAX;
+    document.querySelectorAll('#semRapides [data-n]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-n') === N)); });
+    $('semSomme').innerHTML = '<b>' + n + ' plats</b> par semaine × <b>' + N + (N > 1 ? ' semaines' : ' semaine') + '</b> = <b>' + (n * N) + ' plats</b>, soit <b>'
+      + eur(n * N * PRIX) + '</b> réglés aujourd\'hui, puis toutes les ' + (N > 1 ? N + ' semaines' : ' semaines') + ' tant que la formule court.';
+  }
+  $('semMoins').addEventListener('click', function () { etat.semaines = Math.max(SEM_MIN, etat.semaines - 1); sauver(); peindreSemaines(); majBarre(); });
+  $('semPlus').addEventListener('click', function () { etat.semaines = Math.min(SEM_MAX, etat.semaines + 1); sauver(); peindreSemaines(); majBarre(); });
+  $('semRapides').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-n]'); if (!b) return; etat.semaines = +b.getAttribute('data-n'); sauver(); peindreSemaines(); majBarre();
+  });
+
+  /* ── 4. La livraison ───────────────────────────────────────── */
+  /* ⚠️ RÈGLE J+7 : jamais livré moins de 7 jours après la commande. Refaite
+     par api/checkout.js (400) et en base (trigger bons_commande_j7). */
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dates() {
+    var l = [], d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + 7);
+    while (l.length < 15) { if (d.getDay() >= 1 && d.getDay() <= 5) l.push(new Date(d)); d.setDate(d.getDate() + 1); }
+    return l;
+  }
+  function dessinerDates() {
+    var h = '', sem = '';
+    dates().forEach(function (d) {
+      var lundi = new Date(d); lundi.setDate(d.getDate() - (d.getDay() + 6) % 7);
+      var s = 'Semaine du ' + lundi.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+      if (s !== sem) { sem = s; h += '<span class="ct-sem-lab">' + s + '</span>'; }
+      var v = iso(d);
+      h += '<button type="button" data-date="' + v + '" aria-pressed="' + (etat.date === v) + '">'
+        + d.toLocaleDateString('fr-FR', { weekday: 'short' }) + '<b class="num">' + d.getDate() + '</b>'
+        + d.toLocaleDateString('fr-FR', { month: 'short' }) + '</button>';
+    });
+    $('dates').innerHTML = h;
+    $('creneaux').innerHTML = CRENEAUX.map(function (c) { return '<button type="button" data-c="' + c + '" aria-pressed="' + (etat.creneau === c) + '">' + c + '</button>'; }).join('');
+  }
+  $('dates').addEventListener('click', function (e) { var b = e.target.closest('[data-date]'); if (!b) return; etat.date = b.getAttribute('data-date'); sauver(); dessinerDates(); majBarre(); });
+  $('creneaux').addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b) return; etat.creneau = b.getAttribute('data-c'); sauver(); dessinerDates(); majBarre(); });
+  ['rue', 'complement', 'cp', 'ville'].forEach(function (k) {
+    $(k).addEventListener('input', function () {
+      if (k === 'cp') $(k).value = $(k).value.replace(/\D/g, '');
+      etat[k] = $(k).value.trim(); sauver(); verifierZone(); majBarre();
+    });
+  });
+  function horsZone() { return etat.cp.length === 5 && !CP_IDF.test(etat.cp); }
+  function verifierZone() { $('cp').setAttribute('aria-invalid', String(horsZone())); $('horsZone').hidden = !horsZone(); }
+  function adresseValide() { return etat.rue.length > 3 && CP_IDF.test(etat.cp) && etat.ville.length > 1; }
+  function adresseTexte() { return [etat.rue, etat.complement, etat.cp + ' ' + etat.ville].filter(Boolean).join(', '); }
+  /* Une date choisie hier peut être passée sous J+7 aujourd'hui. */
+  function dateValide() { return dates().some(function (d) { return iso(d) === etat.date; }); }
+
+  /* ── 5. Le récapitulatif ───────────────────────────────────── */
+  function dessinerRecap() {
+    var n = nbPlats(), N = etat.semaines, B = besoins();
+    var plats = PLATS.filter(function (p) { return etat.plats[p.id]; }).map(function (p) { return esc(p.nom) + ' × ' + etat.plats[p.id]; }).join('<br>');
+    var d = etat.date ? new Date(etat.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    $('recap').innerHTML =
+      '<div><span>Vos plats</span><span>' + plats + '</span></div>'
+      + '<div><span>Chaque plat</span><span>' + (B ? '≈ ' + nb(B.repas.k) + ' kcal · ' + B.repas.p + ' g de protéines' : '') + '</span></div>'
+      + '<div><span>Durée</span><span>' + N + (N > 1 ? ' semaines' : ' semaine') + ', ' + (n * N) + ' plats</span></div>'
+      + '<div><span>Première livraison</span><span>' + d + (etat.creneau ? ', ' + etat.creneau : '') + '</span></div>'
+      + '<div><span>Adresse</span><span>' + esc(adresseTexte()) + '</span></div>'
+      + '<div class="total"><span>À régler aujourd\'hui</span><span class="num">' + eur(n * N * PRIX) + '</span></div>';
+    var connecte = window.Natty && Natty.estConnecte();
+    $('compte').hidden = !!connecte;
+    var suite = encodeURIComponent('carte.html?etape=5');
+    $('lienInscription').href = 'login.html?inscription=1&suite=' + suite;
+    $('lienConnexion').href = 'login.html?suite=' + suite;
+  }
+  $('cgv').addEventListener('change', majBarre);
+
+  /* ── La navigation ─────────────────────────────────────────── */
+  function etapeOk(k) {
+    if (k === 1) return nbPlats() >= MIN;
+    if (k === 2) return !!besoins();
+    if (k === 3) return etat.semaines >= SEM_MIN;
+    if (k === 4) return adresseValide() && dateValide() && !!etat.creneau;
+    return !!(window.Natty && Natty.estConnecte()) && $('cgv').checked;
+  }
+  function aller(k) {
+    etat.etape = Math.max(1, Math.min(5, k)); sauver();
+    for (var i = 1; i <= 5; i++) $('e' + i).hidden = i !== etat.etape;
+    [].slice.call($('pas').children).forEach(function (li, i) { li.className = i + 1 < etat.etape ? 'fait' : i + 1 === etat.etape ? 'ici' : ''; });
+    $('btnRetour').hidden = etat.etape === 1;
+    if (etat.etape === 2) peindreBesoins();
+    if (etat.etape === 3) peindreSemaines();
+    if (etat.etape === 4) { dessinerDates(); verifierZone(); }
+    if (etat.etape === 5) dessinerRecap();
+    majBarre();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function majBarre() {
+    var k = etat.etape, n = nbPlats(), m = '';
+    if (k === 1) m = n < MIN ? '<b>' + n + ' plat' + (n > 1 ? 's' : '') + '</b> — encore ' + (MIN - n) + ' à choisir' : '<b>' + n + ' plats</b> · ' + eur(n * PRIX) + ' la semaine';
+    else if (k === 2) m = besoins() ? 'Vos portions sont calculées' : 'Complétez votre profil';
+    else if (k === 3) m = '<b>' + eur(n * etat.semaines * PRIX) + '</b> pour ' + etat.semaines + (etat.semaines > 1 ? ' semaines' : ' semaine');
+    else if (k === 4) m = horsZone() ? 'Adresse hors zone de livraison' : !adresseValide() ? 'Adresse de livraison' : !dateValide() ? 'Choisissez une date' : !etat.creneau ? 'Choisissez un créneau' : 'Livraison le ' + new Date(etat.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    else m = !(window.Natty && Natty.estConnecte()) ? 'Connectez-vous pour payer' : !$('cgv').checked ? 'Acceptez les conditions' : 'Paiement sécurisé par Stripe';
+    $('msg').innerHTML = m;
+    $('btnSuite').disabled = !etapeOk(k);
+    $('btnSuite').textContent = k === 5 ? 'Payer ' + eur(n * etat.semaines * PRIX) : 'Continuer';
+  }
+  $('btnRetour').addEventListener('click', function () { aller(etat.etape - 1); });
+  $('btnSuite').addEventListener('click', function () { if (!etapeOk(etat.etape)) return; if (etat.etape < 5) aller(etat.etape + 1); else payer(); });
+
+  /* ── Le paiement ───────────────────────────────────────────── */
+  /* Le profil part d'abord dans `onboarding` : la production y lit la cible de
+     chaque portion. ⚠️ Par l'id de la ligne, jamais par user_id : la table a de
+     vrais doublons et aucune contrainte d'unicité (CLAUDE.md §4). */
+  async function enregistrerProfil(B) {
+    var uid = (Natty.profil() || {}).sub || Natty.USER_ID;
+    if (!uid) return;
+    var corps = {
+      sexe: etat.sexe, age: +etat.age, taille: +etat.taille, poids: B.poids, activite: etat.activite,
+      bmr: B.bmr, tdee: B.tdee, deficit: Math.round(B.tdee * .15),
+      objectif_type: B.kg > 0 ? 'prise_masse' : B.kg < 0 ? 'perte_poids' : 'maintien',
+      objectif_valeur: B.kg || null, objectif_semaines: B.kg ? B.sem : null
+    };
+    var l = await Natty.sbFetch('onboarding?user_id=eq.' + encodeURIComponent(uid) + '&select=id,poids,tdee&order=created_at.desc');
+    var ligne = (l || []).filter(function (x) { return x.poids && x.tdee; })[0] || (l || [])[0];
+    if (ligne) await Natty.sbPatch('onboarding?id=eq.' + encodeURIComponent(ligne.id), corps);
+    else { corps.user_id = uid; await Natty.sbPost('onboarding', corps); }
+  }
+  async function payer() {
+    var btn = $('btnSuite'), n = nbPlats(), B = besoins();
+    btn.disabled = true; btn.textContent = 'Redirection…';
+    try { await enregistrerProfil(B); } catch (e) { /* le paiement ne doit pas en dépendre : la commande portera la cible par défaut */ }
+    var profil = Natty.profil() || {};
+    var d = new Date(etat.date + 'T12:00:00');
+    var corps = {
+      mode: 'abonnement', repas: n, quantite: n, semaines: etat.semaines,
+      plats: Object.keys(etat.plats).map(function (id) { return { id: id, n: etat.plats[id] }; }),
+      jourLivraison: d.toLocaleDateString('fr-FR', { weekday: 'long' }), dateLivraison: etat.date,
+      creneau: etat.creneau, adresse: adresseTexte(),
+      userId: profil.sub || Natty.USER_ID || '', token: Natty.TOKEN || '', plateforme: 'web', depuis: 'carte'
+    };
+    try {
+      var r = await fetch(Natty.API + '/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+      var j = await r.json();
+      if (!j.url) throw new Error(j.error || 'Paiement indisponible');
+      try { sessionStorage.removeItem(CLE); } catch (e) {}
+      location.href = j.url;
+    } catch (e) { toast(e.message || 'Erreur réseau'); majBarre(); }
+  }
+
+  /* ── Démarrage ─────────────────────────────────────────────── */
+  lire();
+  var q = new URLSearchParams(location.search);
+  if (q.get('statut') === 'annule') toast('Paiement annulé — votre commande est gardée');
+  ['age', 'taille', 'poids', 'kg', 'semObj', 'rue', 'complement', 'cp', 'ville'].forEach(function (k) { if (etat[k]) $(k).value = etat[k]; });
+  dessinerCarte();
+  aller(Number(q.get('etape')) || etat.etape || 1);
+})();
+</script>
+</body>
+</html>

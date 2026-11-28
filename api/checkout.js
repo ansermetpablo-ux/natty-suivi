@@ -150,6 +150,8 @@ export default async function handler(req, res) {
     const retourSite = typeof body.retour === 'string'
       && /^https:\/\/(www\.)?natty-nutrition\.com\/[\w\/-]*$/.test(body.retour) ? body.retour : '';
     livraison.retour = retourSite;
+    // La page de l'app d'où part la commande : un paiement annulé y revient.
+    livraison.depuis = body.depuis === 'carte' ? 'carte' : 'offre';
     const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
 
     // ⚠️ Ne jamais journaliser le body : offre.html y met l'adresse de
@@ -316,7 +318,8 @@ async function creerSession(o) {
     : (site ? site + '#statut=' + statut
        : statut === 'ok'
          ? origin + '/mes-commandes.html?nouvelle=1&type=' + (unique ? 'unite' : 'abonnement')
-         : origin + '/offre.html?statut=' + statut + (token ? '&token=' + encodeURIComponent(token) : ''));
+         /* Une commande partie de la carte (carte.html) y revient, panier gardé. */
+         : origin + '/' + (livraison && livraison.depuis === 'carte' ? 'carte' : 'offre') + '.html?statut=' + statut + (token ? '&token=' + encodeURIComponent(token) : ''));
 
   const params = new URLSearchParams();
   params.append('mode', stripeMode);

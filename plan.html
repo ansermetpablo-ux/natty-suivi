@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Natty — Votre plan de la semaine</title>
+<meta name="description" content="Un plan nutritionnel d'une semaine, calculé sur vos séances et votre objectif : plats Natty et recettes de l'app, dosés repas par repas.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="32x32" href="/natty-favicon-32.png">
+<!--
+  Natty — le plan gratuit d'une semaine (28/11/2026). Le moteur est dans
+  assets/plan.js ; les réponses et l'analyse viennent du test de préparation
+  (assets/preparation.js, chargé SANS ses scènes). Fond blanc, très sobre :
+  le jour en titre de section, le nom de chaque plat dans un parallélogramme,
+  comme les formules de l'accueil. Le PDF se télécharge en blanc ou en noir.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Archivo:wdth,wght@125,700;125,800;125,900&display=swap">
+<style>
+  :root{
+    --fond: #fff; --encre: #0B0B0D; --gris: #6E6E76; --filet: #E7E7EA; --pale: #F5F5F6;
+    --expo: 'Archivo', 'Arial Black', system-ui, sans-serif; --texte: 'Poppins', system-ui, sans-serif;
+  }
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+  html{ -webkit-text-size-adjust: 100%; }
+  body{ background: var(--fond); color: var(--encre); font-family: var(--texte); font-weight: 300; line-height: 1.5; }
+  button{ font: inherit; cursor: pointer; }
+  a{ color: inherit; }
+  .wrap{ width: min(1080px, 100% - 32px); margin: 0 auto; }
+
+  .pl-barre{ position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--filet); }
+  .pl-barre .wrap{ display: flex; align-items: center; gap: 10px; min-height: 60px; flex-wrap: wrap; padding: 8px 0; }
+  .pl-marque{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: .3em; font-size: .95rem; text-decoration: none; margin-right: auto; }
+  .pl-outils{ display: flex; gap: 8px; flex-wrap: wrap; }
+  .pl-outils[hidden]{ display: none; }
+  .pl-btn{ border: 1px solid var(--encre); background: transparent; color: var(--encre); border-radius: 999px; padding: 9px 16px; font-size: .82rem; font-weight: 500; }
+  .pl-btn.plein{ background: var(--encre); color: #fff; }
+  .pl-btn:disabled{ opacity: .45; }
+
+  main{ padding: clamp(36px, 6vw, 72px) 0 80px; }
+  .pl-sur{ font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gris); font-weight: 500; }
+  .pl-titre{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: clamp(2rem, 5vw, 3.6rem); line-height: .95; margin-top: 14px; letter-spacing: -.01em; }
+  .pl-chapo{ margin-top: 18px; max-width: 44em; color: var(--chapo, #3A3A40); font-size: 1.02rem; }
+
+  /* Préférences */
+  .pl-prefs{ max-width: 720px; }
+  .pl-lab{ margin-top: 34px; margin-bottom: 12px; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); font-weight: 500; }
+  .pl-pills{ display: flex; flex-wrap: wrap; gap: 8px; }
+  .pl-pills button{ border: 1px solid var(--filet); background: #fff; color: var(--encre); border-radius: 999px; padding: 10px 16px; font-size: .9rem; }
+  .pl-pills button[aria-pressed="true"]{ background: var(--encre); color: #fff; border-color: var(--encre); }
+  .pl-champ{ width: 100%; border: 1px solid var(--filet); border-radius: 12px; padding: 13px 15px; font: inherit; font-size: 1rem; }
+  .pl-champ:focus{ outline: none; border-color: var(--encre); }
+  .pl-go{ display: inline-block; margin-top: 36px; background: var(--encre); color: #fff; border: 0; border-radius: 999px; padding: 17px 34px; text-decoration: none;
+    font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: .9rem; letter-spacing: .02em; }
+
+  /* La couverture */
+  .pl-tete{ padding-bottom: 40px; border-bottom: 1px solid var(--filet); }
+  .pl-legende{ margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .82rem; color: var(--gris); }
+  .pl-pt{ display: inline-block; width: 10px; height: 10px; transform: skewX(-14deg); margin-right: 8px; vertical-align: 0; }
+  .pl-pt.natty{ background: var(--encre); }
+  .pl-pt.app{ background: #fff; border: 1.5px solid var(--encre); }
+  .pl-pt.base{ background: var(--filet); }
+
+  /* Un jour */
+  .pl-jour{ padding: 52px 0 44px; border-bottom: 1px solid var(--filet); }
+  .pl-jt{ display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .pl-jt h2{ font-family: var(--expo); font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: clamp(2rem, 6vw, 3.4rem); line-height: .9; letter-spacing: -.01em; }
+  .pl-jt span{ color: var(--gris); font-size: .9rem; }
+  .pl-jsous{ margin-top: 10px; font-size: .92rem; }
+  .pl-jmac, .pl-jtot{ margin-top: 6px; font-size: .82rem; color: var(--gris); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .pl-jmac b, .pl-jtot b{ color: var(--encre); font-weight: 600; }
+  .pl-jtot{ margin-top: 22px; }
+  .pl-jcomp{ margin-top: 6px; font-size: .82rem; }
+  .pl-grille{ margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 900px){ .pl-grille{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px){ .pl-grille{ grid-template-columns: 1fr; } .pl-base .pl-visu{ aspect-ratio: 5 / 2; } .pl-em{ font-size: 3rem; } }
+
+  .pl-repas{ display: flex; flex-direction: column; }
+  .pl-visu{ aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: var(--pale); display: grid; place-items: center; }
+  .pl-photo{ width: 100%; height: 100%; background: center / cover no-repeat; }
+  .pl-natty .pl-photo{ background-size: 112%; background-color: #fff; }
+  .pl-em{ font-size: 4.2rem; line-height: 1; }
+  .pl-corps{ padding-top: 14px; }
+  .pl-moment{ font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
+  .pl-moment span{ display: block; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--gris); font-size: .78rem; margin-top: 2px; }
+  /* Le nom du plat dans un parallélogramme, comme les formules de l'accueil. */
+  .pl-tag{ display: inline-block; margin-top: 10px; transform: skewX(-12deg); background: var(--encre); color: #fff; padding: 6px 12px; max-width: 100%; }
+  .pl-tag > span{ display: block; transform: skewX(12deg); font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: .74rem; line-height: 1.2; letter-spacing: .02em; }
+  /* Un vrai bord, pas une ombre intérieure : html2canvas peint l'ombre en aplat. */
+  .pl-app .pl-tag{ background: var(--fond); color: var(--encre); border: 1.5px solid var(--encre); padding: 4.5px 10.5px; }
+  .pl-base .pl-tag{ background: var(--pale); color: var(--encre); }
+  .pl-qte{ margin-top: 10px; font-size: .84rem; font-weight: 500; }
+  .pl-mac{ margin-top: 4px; display: flex; flex-wrap: wrap; gap: 0 10px; font-size: .78rem; color: var(--gris); }
+  .pl-mac b{ color: var(--encre); font-weight: 600; }
+  .pl-ing{ list-style: none; margin-top: 10px; font-size: .78rem; display: grid; gap: 3px; }
+  .pl-ing li{ display: flex; gap: 6px; }
+  .pl-ing em{ font-style: normal; color: var(--gris); margin-left: auto; white-space: nowrap; }
+  .pl-desc{ margin-top: 8px; font-size: .8rem; color: var(--gris); }
+
+  .pl-seul-pdf, .pl-marque-pdf{ display: none; }
+  .pl-pdf .pl-seul-pdf{ display: block; }
+  .pl-mention{ margin-top: 18px; font-size: .74rem; color: var(--gris); max-width: 52em; }
+  .pl-pied{ padding-top: 36px; font-size: .78rem; color: var(--gris); max-width: 60em; }
+  .pl-pied-cta{ margin-top: 14px; color: var(--encre); font-weight: 500; }
+
+  /* Le PDF : une page A4 par jour, mise en page fixe. */
+  .pl-pdf{ width: 794px; }
+  .pl-pdf [data-page]{ width: 794px; padding: 44px 46px; border: 0; background: var(--fond); }
+  .pl-pdf .pl-grille{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
+  .pl-pdf .pl-visu{ aspect-ratio: auto; height: 150px; }
+  .pl-pdf .pl-jt h2{ font-size: 46px; }
+  .pl-pdf .pl-titre{ font-size: 64px; }
+  /* La couverture tient une page entière, le titre posé en bas. */
+  .pl-pdf .pl-tete{ height: 1123px; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 70px; }
+  .pl-pdf .pl-tete .pl-marque-pdf{ display: block; margin-bottom: auto; font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: .3em; font-size: 15px; }
+  .pl-noir{ --chapo: #C9C9CF; --fond: #000; --encre: #F4F4F7; --gris: #9A9AA2; --filet: #26262B; --pale: #141417; color: var(--encre); }
+  .pl-noir [data-page]{ background: #000; }
+  .pl-noir .pl-tag{ color: #0B0B0D; }
+  .pl-noir .pl-app .pl-tag{ color: #F4F4F7; }
+  .pl-noir .pl-base .pl-tag{ color: #F4F4F7; }
+  .pl-noir .pl-pt.app{ background: #000; }
+
+  .toast{ position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(16px); opacity: 0; background: var(--encre); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: .88rem; transition: .3s; pointer-events: none; z-index: 40; max-width: calc(100% - 32px); }
+  .toast.on{ opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<div class="pl-barre">
+  <div class="wrap">
+    <a class="pl-marque" href="https://www.natty-nutrition.com/">NATTY</a>
+    <div class="pl-outils" id="outils" hidden>
+      <button type="button" class="pl-btn" id="prefs">Préférences</button>
+      <button type="button" class="pl-btn" id="pdfBlanc">PDF blanc</button>
+      <button type="button" class="pl-btn plein" id="pdfNoir">PDF noir</button>
+    </div>
+  </div>
+</div>
+<main><div class="wrap" id="vue"></div></main>
+<div class="toast" id="toast" role="status"></div>
+<script>window.NATTY_PREPA_SANS_SCENE = true;</script>
+<script src="/data/plats.js"></script>
+<script src="/assets/decouverte.js"></script>
+<script src="/assets/preparation.js"></script>
+<script src="/assets/plan.js"></script>
+</body>
+</html>

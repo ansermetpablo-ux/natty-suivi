@@ -330,6 +330,18 @@ function parcours() {
   return l;
 }
 
+/* Le plan gratuit (plan.html) relit les réponses et l'analyse SANS les
+   scènes : il charge ce fichier avec NATTY_PREPA_SANS_SCENE. Une seule
+   analyse pour les deux pages — la recopier, c'était deux calculs de besoins
+   qui divergent (CLAUDE.md, règle 44). */
+window.NattyPrepa = {
+  etat: function () { return S; }, analyser: analyser, sessions: sessions, nomSession: nomSession,
+  typeDe: typeDe, discipline: disc, competition: comp, prenom: prenomCourt, JOURS: JOURS,
+  /* Le test est-il allé assez loin pour composer une semaine ? */
+  complet: function () { return !!(S.sexe && S.poids && S.taille && S.age && S.objectif && S.discipline); }
+};
+if (window.NATTY_PREPA_SANS_SCENE) return;
+
 var zone = document.getElementById('zone');
 var cta = document.getElementById('cta'), ctaTxt = document.getElementById('ctaTxt');
 var retour = document.getElementById('retour');
@@ -1057,7 +1069,7 @@ function rendreResultat(A) {
   h += '<section class="res-section"><h2>Nos conseils</h2><ol class="conseils">' + conseils(A).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol></section>';
 
   h += '<div class="fin"><h2>Made For Me</h2><p>Natty calcule ces apports pour toi, séance par séance, et les cuisine. Tes plats arrivent dosés sur ta préparation.</p>'
-    + '<div class="liens"><a class="btn-noir" href="https://www.natty-nutrition.com/#made">Découvrir Made For Me</a><button type="button" class="lien-gris" id="recommencer">Refaire le test</button></div>'
+    + '<div class="liens"><a class="btn-noir" href="plan.html">Recevoir mon plan de la semaine</a><a class="btn-noir" href="https://www.natty-nutrition.com/#made">Découvrir Made For Me</a><button type="button" class="lien-gris" id="recommencer">Refaire le test</button></div>'
     + '<p class="mention">Estimation indicative, sans valeur médicale. Les repas sont comptés en portions types et les besoins calculés avec la formule de Mifflin-St Jeor, les dépenses de tes séances (équivalents métaboliques) et les repères de l’ACSM et de l’ISSN pour les sportifs. Le temps probable part du temps d’un finisseur médian de l’épreuve, corrigé par ton volume, ton intensité, la spécificité de tes séances, ton âge, ton gabarit et ton alimentation. Rien n’est envoyé : tes réponses restent sur cet appareil.</p></div>';
   return h;
 }

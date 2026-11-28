@@ -496,7 +496,7 @@ async function reporterPrenom() {
   } catch (e) {}
 }
 
-var SUITE_OK = /^offre\.html(\?[\w=&%-]*)?$/;
+var SUITE_OK = /^(offre|carte)\.html(\?[\w=&%-]*)?$/;
 
 // core.js renvoie ici avec ?reconnexion=1 quand il a trouvé une identité
 // héritée sans session : la personne se croyait connectée, on le lui explique.

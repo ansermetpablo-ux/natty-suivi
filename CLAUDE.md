@@ -380,6 +380,57 @@ où l'on s'était arrêté.
 - Les repas : une journée complète se reporte sur les jours encore vides (« Repris de lundi »).
   On décrit sa semaine type une fois, puis on corrige les jours qui diffèrent.
 
+#### La commande « Carte » (`carte.html`, 2026-11-28)
+Le bouton « Carte » de la formule Classique mène ici (plus à `offre.html?mode=unite`). Page
+noire, cinq étapes, une à l'écran, panier en `sessionStorage` (`natty_carte`) :
+1. **La carte** — les 9 plats `coherent` de `data/plats.js` en plaques de métal SANS effets
+   (pas de reflet, pas d'inclinaison). **4 plats au moins, 10 au plus** (`REPAS_MAX` serveur).
+   ⚠️ Les photos sont sur fond BLANC : un masque rond ne garde que l'assiette.
+2. **Les besoins** — sexe, âge, taille, poids, activité, objectif (kg + semaines). Les
+   formules sont celles de l'app, LUES dans `assets/core.js` (`ecartObjectif`,
+   `baseObjectif`, `macrosJour`, `dureeConseillee`) ; Mifflin-St Jeor × coefficient
+   d'activité comme `onboarding.html`. Un plat = **45 %** du besoin du jour (la règle de
+   `cibleClient`, production).
+3. **Les semaines** — grand chiffre, −/+, raccourcis 1 / 2 / 4 / 8 ; 1 à 12.
+4. **La livraison** — adresse obligatoire, code postal **Île-de-France** sinon message
+   d'erreur et bouton bloqué ; date à **J+7** au plus tôt (3 semaines de jours ouvrés) ;
+   créneau parmi `CRENEAUX` d'`api/_commande.js`.
+5. **Récap et paiement** — compte obligatoire (`login.html?suite=carte.html%3Fetape%3D5`,
+   `SUITE_OK` accepte désormais `carte.html`), CGV, puis le profil est écrit dans
+   `onboarding` (PATCH par `id`, jamais par `user_id`), puis `/api/checkout` en
+   **abonnement** (`repas`, `semaines`, `plats`, `dateLivraison`, `creneau`, `adresse`,
+   `depuis:'carte'`). Le webhook crée le bon (CRM), Stripe ramène sur `mes-commandes.html`.
+   Un paiement annulé revient sur `carte.html` grâce à `depuis` (`api/checkout.js`).
+- 🔴 Les prix de la maquette (Classique 9 €, Made For Me 10 €) : la carte vend au prix
+  abonnement, **9 €**. « Made For Me 10 € » n'existe pas dans Stripe.
+- 🔄 Vérifié en navigateur, paiement sous doublure : la requête part complète. Pas de vrai
+  paiement joué.
+
+#### Le plan gratuit d'une semaine (`plan.html` + `assets/plan.js`, 2026-11-28)
+Lien « Recevoir mon plan gratuit » de l'accueil et bouton en fin du test de préparation.
+Fond blanc, très sobre : le jour en titre de section, le nom de chaque plat dans un
+parallélogramme (comme « Les formules »), photo, quantités, macros.
+- **Les données** : les réponses du test (`natty_prepa_v1`) et SON analyse —
+  `assets/preparation.js` est chargé avec `NATTY_PREPA_SANS_SCENE` et expose
+  `window.NattyPrepa` (`analyser`, `etat`, `complet`…). Rien n'est recalculé à part. Sans
+  test, la page envoie le faire.
+- **Les préférences** (régime, allergies, refus), gardées en `natty_plan_prefs`, filtrent par
+  mots-clés les ingrédients ; « lait de coco » ou « beurre de cacahuète » ne comptent pas
+  pour du lait ou du beurre (`FAUX_AMIS`).
+- **Les cibles** : besoin du jour, glucides `gluCible × poids`, protéines au milieu de
+  `protCible`, lipides ≥ 0,8 g/kg. Réparties 25 / 35 / 12 / 28 % ; autour d'une séance, le
+  repas d'avant porte plus de glucides, celui d'après plus de protéines.
+- **Les repas** : petit-déjeuner et collation = 12 bases dosées (×0,6 à ×1,8) ; déjeuner =
+  **plat Natty** pesé sur la cible (220 à 850 g) ; dîner = **recette de l'app**
+  (`NattyDecouverte`, onglet Repas), portion recalculée. Ce que les plats ne couvrent pas est
+  ÉCRIT (« À compléter : 160 g de glucides… »), jamais caché.
+- **Le PDF**, blanc ou noir : html2canvas 1.4.1 + jsPDF 2.5.1 (cdnjs, chargés au clic), une
+  couverture + une page A4 par jour. ⚠️ html2canvas ignore `object-fit` (photos en
+  `background-image`) et peint une ombre intérieure en aplat (le cadre des recettes est un
+  vrai `border`).
+- 🔄 Les valeurs des plats Natty ne sont pas validées (`nutrition_validee:false`) et le
+  filtrage des allergies n'est que par mots-clés : la page le dit.
+
 #### Typographie du site (2026-11-25) : The Season pour les titres, Poppins pour le texte
 `--display: 'The Season', 'Fraunces', …` et `--text: 'Poppins', …` dans `css/natty.css` (et
 `wix/natty-carte.src.js`). La police Google des pages et de `POLICES` (page-vers-wix,
