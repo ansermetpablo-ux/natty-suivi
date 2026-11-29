@@ -370,16 +370,21 @@ function ecranPlan() {
 function ecranSansTest() {
   $('vue').innerHTML = '<section class="pl-prefs"><p class="pl-sur">Plan gratuit · une semaine</p><h1 class="pl-titre">D’abord, votre préparation</h1>'
     + '<p class="pl-chapo">Votre plan se compose sur ce que vous dépensez : vos séances, votre gabarit, votre objectif. Trois minutes de test, et votre semaine est prête.</p>'
-    + '<a class="pl-go" href="preparation.html">Faire le test</a></section>';
+    + '<a class="pl-go" href="preparation.html?suite=plan.html">Faire le test</a></section>';
   $('outils').hidden = true;
 }
 
 $('pdfBlanc').addEventListener('click', function () { pdf(false, this); });
 $('pdfNoir').addEventListener('click', function () { pdf(true, this); });
 $('prefs').addEventListener('click', ecranPrefs);
-if (!P || !P.complet()) ecranSansTest();
-else if (!prefsLire().fait) ecranPrefs();
-else ecranPlan();
+/* Les réponses du compte passent avant celles de l'appareil
+   (assets/prepa-compte.js) : on les attend un instant, jamais plus. */
+function demarrer() {
+  if (!P || !P.complet()) ecranSansTest();
+  else if (!prefsLire().fait) ecranPrefs();
+  else ecranPlan();
+}
+Promise.race([window.NattyPrepaPret || Promise.resolve(), new Promise(function (r) { setTimeout(r, 2000); })]).then(demarrer, demarrer);
 
 /* Exposé pour le banc : la composition sans l'écran. */
 window.NattyPlan = { composer: composer, ciblesJour: ciblesJour, interdits: interdits, passe: passe };

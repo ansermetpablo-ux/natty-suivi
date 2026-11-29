@@ -58,7 +58,8 @@ var DISCIPLINES = [
   { id: 'combat',    nom: 'Sports de combat', sous: 'Boxe, MMA, judo…',     fam: 'combat' },
   { id: 'muscu',     nom: 'Musculation',     sous: 'Force, physique',       fam: 'force' },
   { id: 'natation',  nom: 'Natation',        sous: 'Bassin, eau libre',     fam: 'cardio' },
-  { id: 'collectif', nom: 'Sport collectif', sous: 'Foot, rugby, basket…',  fam: 'collectif' }
+  { id: 'collectif', nom: 'Sport collectif', sous: 'Foot, rugby, basket…',  fam: 'collectif' },
+  { id: 'autre',     nom: 'Salle, fitness, autre', sous: 'Cours, cardio, sport loisir', fam: 'hybride', ico: 'hybride' }
 ];
 
 /* ─── Compétitions ──────────────────────────────────────────────
@@ -129,92 +130,115 @@ var TYPES = [
 ];
 function typeDe(id) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i].id === id) return TYPES[i]; return TYPES[0]; }
 
-/* Exercices. `d` : disciplines pour lesquelles l'exercice est SPÉCIFIQUE.
-   `g` : sollicitation du glycogène (1 faible · 2 modérée · 3 élevée). */
-var EXOS = {
-  endurance: [
-    ['footing', 'Footing en endurance', ['course', 'triathlon', 'hyrox'], 2],
-    ['sortie-longue', 'Sortie longue', ['course', 'triathlon', 'velo'], 3],
-    ['velo-endurance', 'Vélo en endurance', ['velo', 'triathlon'], 2],
-    ['home-trainer', 'Home trainer', ['velo', 'triathlon'], 2],
-    ['nage-endurance', 'Nage en endurance', ['natation', 'triathlon'], 2],
-    ['rameur-long', 'Rameur, long', ['hyrox', 'crossfit'], 2],
-    ['trail', 'Trail, côtes', ['course'], 3],
-    ['corde-longue', 'Corde à sauter, long', ['combat'], 2],
-    ['marche-rapide', 'Marche rapide, incliné', [], 1]
-  ],
-  intervalles: [
-    ['vma', 'VMA, fractionné court', ['course', 'triathlon'], 3],
-    ['seuil', 'Seuil, fractionné long', ['course', 'velo', 'triathlon', 'natation'], 3],
-    ['tempo', 'Tempo, allure course', ['course', 'triathlon', 'hyrox'], 3],
-    ['cotes', 'Côtes', ['course', 'velo'], 3],
-    ['ftp', 'Intervalles FTP', ['velo', 'triathlon'], 3],
-    ['sprints', 'Sprints', ['velo', 'collectif', 'course'], 2],
-    ['series-nage', 'Séries courtes en nage', ['natation', 'triathlon'], 3],
-    ['compromised', 'Compromised running', ['hyrox'], 3],
-    ['assault', 'Assault bike, intervalles', ['crossfit', 'hyrox', 'combat'], 3],
-    ['rounds', 'Rounds au sac, haute intensité', ['combat'], 3]
-  ],
-  force: [
-    ['squat', 'Squat', ['muscu', 'crossfit', 'hyrox'], 2],
-    ['souleve', 'Soulevé de terre', ['muscu', 'crossfit'], 2],
-    ['dc', 'Développé couché', ['muscu'], 1],
-    ['militaire', 'Développé militaire', ['muscu', 'crossfit'], 1],
-    ['tractions', 'Tractions', ['muscu', 'crossfit', 'combat'], 1],
-    ['dips', 'Dips', ['muscu'], 1],
-    ['rowing', 'Rowing barre', ['muscu', 'combat'], 1],
-    ['fentes', 'Fentes', ['hyrox', 'muscu', 'course'], 2],
-    ['hip-thrust', 'Hip thrust', ['muscu', 'course'], 1],
-    ['presse', 'Presse à cuisses', ['muscu', 'velo'], 2],
-    ['tirage', 'Tirage vertical', ['muscu'], 1],
-    ['curl', 'Curl biceps', ['muscu'], 1],
-    ['triceps', 'Extensions triceps', ['muscu'], 1],
-    ['mollets', 'Mollets', ['course', 'muscu'], 1],
-    ['gainage', 'Gainage', ['combat', 'course', 'natation', 'hyrox'], 1],
-    ['epaule-jete', 'Épaulé-jeté, arraché', ['crossfit'], 2],
-    ['farmer', 'Farmer carry', ['hyrox', 'crossfit'], 2]
-  ],
-  hybride: [
-    ['skierg', 'SkiErg', ['hyrox', 'crossfit'], 3],
-    ['sled-push', 'Sled push', ['hyrox'], 3],
-    ['sled-pull', 'Sled pull', ['hyrox'], 3],
-    ['burpee-broad', 'Burpee broad jumps', ['hyrox', 'crossfit'], 3],
-    ['rameur', 'Rameur', ['hyrox', 'crossfit'], 3],
-    ['farmers', 'Farmers carry', ['hyrox'], 2],
-    ['sandbag', 'Sandbag lunges', ['hyrox'], 2],
-    ['wall-balls', 'Wall balls', ['hyrox', 'crossfit'], 3],
-    ['kb-swings', 'Kettlebell swings', ['crossfit', 'hyrox', 'combat'], 2],
-    ['box-jumps', 'Box jumps', ['crossfit', 'collectif'], 2],
-    ['thrusters', 'Thrusters', ['crossfit'], 3],
-    ['double-unders', 'Double unders', ['crossfit', 'combat'], 2],
-    ['circuit', 'Circuit au poids du corps', ['combat', 'collectif'], 2]
-  ],
-  technique: [
-    ['sac', 'Sac de frappe', ['combat'], 2],
-    ['shadow', 'Shadow boxing', ['combat'], 1],
-    ['paos', 'Paos, pattes d’ours', ['combat'], 3],
-    ['sparring', 'Sparring', ['combat'], 3],
-    ['grappling', 'Lutte, grappling', ['combat'], 3],
-    ['randori', 'Randori', ['combat'], 3],
-    ['educatifs', 'Éducatifs, technique de course', ['course', 'triathlon'], 1],
-    ['technique-nage', 'Technique de nage', ['natation', 'triathlon'], 1],
-    ['entrainement-co', 'Entraînement collectif', ['collectif'], 2],
-    ['match', 'Match', ['collectif', 'combat'], 3],
-    ['gym', 'Gymnastique, mouvements', ['crossfit'], 1]
-  ],
-  recup: [
-    ['mobilite', 'Mobilité', [], 1],
-    ['etirements', 'Étirements', [], 1],
-    ['yoga', 'Yoga', [], 1],
-    ['marche', 'Marche', [], 1],
-    ['velo-leger', 'Vélo léger', ['velo'], 1],
-    ['rouleau', 'Rouleau, massage', [], 1],
-    ['nage-souple', 'Nage souple', ['natation', 'triathlon'], 1]
-  ]
+/* ─── Exercices, DISCIPLINE PAR DISCIPLINE (refonte du 29/11/2026) ──────
+   Avant : une seule liste par type de séance, la même pour tout le monde —
+   un nageur voyait du squat et du développé couché sous « endurance ». Les
+   séances types viennent des plans d'entraînement usuels de chaque sport
+   (fédérations, plans marathon, triathlon, HYROX, préparation physique du
+   combat et des sports collectifs).
+   Chaque ligne : [id, nom, g, comp] — `g` sollicitation du glycogène
+   (1 faible · 2 modérée · 3 élevée), `comp` vrai si c'est un travail
+   COMPLÉMENTAIRE (renforcement, prévention) et non le geste du sport.
+   `TYPES_D` : les types de séance qui existent dans ce sport, et ce que
+   chacun y veut dire. */
+var TYPES_D = {
+  course:    { endurance: 'Footing, sortie longue', intervalles: 'VMA, seuil, côtes', technique: 'Gammes, éducatifs', force: 'Renforcement du coureur', recup: 'Récupération active' },
+  velo:      { endurance: 'Sortie longue, foncier', intervalles: 'PMA, seuil, sprints', technique: 'Vélocité, pilotage', force: 'Renforcement, gainage', recup: 'Sortie souple' },
+  triathlon: { endurance: 'Nage, vélo ou course longs', intervalles: 'Fractionné dans une discipline', technique: 'Technique, enchaînements', force: 'Renforcement', recup: 'Récupération' },
+  natation:  { endurance: 'Nage continue, séries longues', intervalles: 'Séries courtes, sprints', technique: 'Éducatifs, virages', force: 'Préparation à sec', recup: 'Nage souple' },
+  hyrox:     { hybride: 'Ateliers HYROX, simulation', endurance: 'Course, rameur longs', intervalles: 'Course fractionnée', force: 'Force, charges', recup: 'Récupération' },
+  crossfit:  { hybride: 'WOD, metcon', force: 'Force, haltérophilie', technique: 'Gymnastique, technique', intervalles: 'Cardio intense', endurance: 'Cardio long', recup: 'Mobilité' },
+  combat:    { technique: 'Technique, sparring', intervalles: 'Rounds, haute intensité', force: 'Préparation physique', endurance: 'Foncier, corde', recup: 'Récupération' },
+  muscu:     { force: 'Séance de musculation', intervalles: 'HIIT, cardio court', endurance: 'Cardio long', recup: 'Mobilité, étirements' },
+  natation_: {},
+  collectif: { technique: 'Entraînement, match', intervalles: 'Sprints répétés, intermittent', force: 'Renforcement, prévention', endurance: 'Foncier', recup: 'Récupération' },
+  autre:     { endurance: 'Cardio long', intervalles: 'Fractionné, HIIT', force: 'Musculation', hybride: 'Circuit, cross-training', technique: 'Cours, sport', recup: 'Mobilité, yoga' }
 };
-var EXO = {};
-Object.keys(EXOS).forEach(function (t) {
-  EXOS[t] = EXOS[t].map(function (e) { var o = { id: e[0], nom: e[1], d: e[2], g: e[3], type: t }; EXO[o.id] = o; return o; });
+var EXOS_D = {
+  course: {
+    endurance: [['footing', 'Footing en endurance fondamentale', 2], ['sortie-longue', 'Sortie longue', 3], ['fartlek', 'Fartlek', 2], ['footing-tapis', 'Footing sur tapis', 2], ['trail', 'Trail, dénivelé', 3]],
+    intervalles: [['vma-courte', 'VMA courte (30/30, 200 m)', 3], ['vma-longue', 'VMA longue (800 m à 1 000 m)', 3], ['seuil', 'Seuil (2 × 15 min)', 3], ['allure', 'Allure spécifique course', 3], ['cotes', 'Côtes', 3]],
+    technique: [['gammes', 'Gammes, éducatifs', 1], ['lignes', 'Lignes droites', 1], ['foulee', 'Travail de foulée, cadence', 1]],
+    force: [['squat', 'Squat', 2, 1], ['fentes', 'Fentes', 2, 1], ['mollets', 'Mollets, pieds', 1, 1], ['gainage', 'Gainage', 1, 1], ['plio', 'Pliométrie, sauts', 2, 1], ['hip-thrust', 'Hip thrust', 1, 1]],
+    recup: [['footing-lent', 'Footing très lent', 1], ['mobilite', 'Mobilité', 1, 1], ['etirements', 'Étirements', 1, 1]]
+  },
+  velo: {
+    endurance: [['sortie-z2', 'Sortie longue en endurance', 3], ['vallonnee', 'Sortie vallonnée', 3], ['ht-endurance', 'Home trainer, endurance', 2], ['gravel', 'Gravel, VTT', 3]],
+    intervalles: [['pma', 'PMA (30/30, 3 min)', 3], ['ftp', 'Seuil, FTP (2 × 20 min)', 3], ['sweet-spot', 'Sweet spot', 3], ['sprints-velo', 'Sprints', 2], ['force-velo', 'Force, cadence basse en côte', 3]],
+    technique: [['velocite', 'Vélocité, haute cadence', 1], ['pilotage', 'Pilotage, descentes', 1], ['groupe', 'Rouler en groupe, relais', 2]],
+    force: [['squat', 'Squat', 2, 1], ['presse', 'Presse à cuisses', 2, 1], ['fentes', 'Fentes', 2, 1], ['sdt-roumain', 'Soulevé de terre jambes tendues', 1, 1], ['gainage', 'Gainage', 1, 1]],
+    recup: [['velo-souple', 'Sortie souple', 1], ['mobilite', 'Mobilité', 1, 1], ['etirements', 'Étirements', 1, 1]]
+  },
+  triathlon: {
+    endurance: [['tri-nage-longue', 'Nage longue, eau libre', 2], ['tri-velo-long', 'Sortie vélo longue', 3], ['tri-course-longue', 'Course longue', 3], ['tri-ht', 'Home trainer, endurance', 2]],
+    intervalles: [['tri-series-nage', 'Séries de nage (10 × 100 m)', 3], ['tri-pma', 'PMA, seuil à vélo', 3], ['tri-vma', 'VMA, seuil en course', 3], ['tri-allure', 'Allure course spécifique', 3]],
+    technique: [['brick', 'Enchaînement vélo-course', 3], ['transitions', 'Transitions', 1], ['tri-educatifs', 'Éducatifs de nage', 1], ['combinaison', 'Nage en combinaison, orientation', 2]],
+    force: [['tri-elastiques', 'Élastiques, tirage (épaules)', 1, 1], ['squat', 'Squat', 2, 1], ['fentes', 'Fentes', 2, 1], ['gainage', 'Gainage', 1, 1]],
+    recup: [['nage-souple', 'Nage souple', 1], ['velo-souple', 'Vélo souple', 1], ['mobilite', 'Mobilité', 1, 1]]
+  },
+  natation: {
+    endurance: [['crawl-continu', 'Crawl en continu', 2], ['series-longues', 'Séries longues (400 à 800 m)', 2], ['pull-buoy', 'Pull-buoy, plaquettes', 2], ['eau-libre', 'Eau libre', 2], ['4-nages', 'Quatre nages, enchaîné', 2]],
+    intervalles: [['series-100', 'Séries de 100 m (10 × 100)', 3], ['series-50', 'Séries de 50 m (20 × 50)', 3], ['sprints-25', 'Sprints 25 m', 2], ['seuil-css', 'Séries au seuil (CSS)', 3], ['hypoxie', 'Travail en hypoxie', 2]],
+    technique: [['educatifs-nage', 'Éducatifs (rattrapé, poing fermé)', 1], ['battements', 'Battements, planche', 2], ['virages', 'Virages, coulées', 1], ['respiration', 'Respiration bilatérale', 1], ['departs', 'Départs plongés', 1]],
+    force: [['elastiques', 'Élastiques, tirage (épaules)', 1, 1], ['tractions', 'Tractions', 1, 1], ['gainage', 'Gainage', 1, 1], ['rotations', 'Rotateurs d’épaule', 1, 1], ['medecine-ball', 'Médecine-ball, lancers', 2, 1]],
+    recup: [['nage-souple', 'Nage souple', 1], ['dos-souple', 'Dos crawlé souple', 1], ['etirements-epaules', 'Étirements des épaules', 1, 1]]
+  },
+  hyrox: {
+    hybride: [['simulation', 'Simulation de course HYROX', 3], ['skierg', 'SkiErg', 3], ['sled-push', 'Sled push', 3], ['sled-pull', 'Sled pull', 3], ['burpee-broad', 'Burpee broad jumps', 3], ['rameur', 'Rameur', 3], ['farmers', 'Farmers carry', 2], ['sandbag', 'Sandbag lunges', 2], ['wall-balls', 'Wall balls', 3]],
+    endurance: [['footing', 'Footing', 2], ['rameur-long', 'Rameur, long', 2], ['ski-long', 'SkiErg, long', 2]],
+    intervalles: [['km-repetes', '1 km répétés', 3], ['compromised', 'Compromised running', 3], ['tempo', 'Tempo, allure course', 3]],
+    force: [['squat', 'Squat', 2, 1], ['souleve', 'Soulevé de terre', 2, 1], ['fentes', 'Fentes', 2, 1], ['tirage-bas', 'Tirage horizontal', 1, 1], ['gainage', 'Gainage', 1, 1]],
+    recup: [['mobilite', 'Mobilité', 1, 1], ['footing-lent', 'Footing très lent', 1]]
+  },
+  crossfit: {
+    hybride: [['metcon', 'WOD, metcon', 3], ['thrusters', 'Thrusters', 3], ['wall-balls', 'Wall balls', 3], ['box-jumps', 'Box jumps', 2], ['double-unders', 'Double unders', 2], ['kb-swings', 'Kettlebell swings', 2], ['burpees', 'Burpees', 3]],
+    force: [['back-squat', 'Back squat, front squat', 2], ['souleve', 'Soulevé de terre', 2], ['press', 'Strict press, push press', 1], ['arrache', 'Arraché', 2], ['epaule-jete', 'Épaulé-jeté', 2]],
+    technique: [['tractions-gym', 'Tractions, kipping', 1], ['muscle-up', 'Muscle-up', 1], ['hspu', 'Handstand push-ups', 1], ['toes-to-bar', 'Toes to bar', 1], ['technique-halt', 'Technique d’haltérophilie', 1]],
+    intervalles: [['assault', 'Assault bike', 3], ['rameur-int', 'Rameur, fractionné', 3], ['emom', 'EMOM, intervalles', 3]],
+    endurance: [['rameur-long', 'Rameur, long', 2], ['footing', 'Footing', 2]],
+    recup: [['mobilite', 'Mobilité', 1, 1], ['yoga', 'Yoga', 1, 1]]
+  },
+  combat: {
+    technique: [['sac', 'Sac de frappe', 2], ['shadow', 'Shadow boxing', 1], ['paos', 'Paos, pattes d’ours', 3], ['sparring', 'Sparring', 3], ['grappling', 'Lutte, grappling', 3], ['randori', 'Randori', 3], ['technique-combat', 'Technique au partenaire', 1]],
+    intervalles: [['rounds-sac', 'Rounds au sac, haute intensité', 3], ['assault-combat', 'Assault bike, intervalles', 3], ['corde-int', 'Corde à sauter, fractionné', 2], ['circuit-combat', 'Circuit au poids du corps', 2]],
+    force: [['tractions', 'Tractions', 1, 1], ['pompes', 'Pompes', 1, 1], ['kb-swings', 'Kettlebell swings', 2, 1], ['medecine-ball', 'Médecine-ball, lancers', 2, 1], ['gainage', 'Gainage', 1, 1], ['squat', 'Squat', 2, 1]],
+    endurance: [['footing', 'Footing', 2], ['corde-longue', 'Corde à sauter, long', 2]],
+    recup: [['mobilite', 'Mobilité', 1, 1], ['etirements', 'Étirements', 1, 1]]
+  },
+  muscu: {
+    force: [['squat', 'Squat', 2], ['souleve', 'Soulevé de terre', 2], ['dc', 'Développé couché', 1], ['militaire', 'Développé militaire', 1], ['tractions', 'Tractions', 1], ['rowing', 'Rowing barre', 1], ['dips', 'Dips', 1], ['fentes', 'Fentes', 2], ['hip-thrust', 'Hip thrust', 1], ['presse', 'Presse à cuisses', 2], ['tirage', 'Tirage vertical', 1], ['leg-curl', 'Leg curl', 1], ['elevations', 'Élévations latérales', 1], ['curl', 'Curl biceps', 1], ['triceps', 'Extensions triceps', 1], ['mollets', 'Mollets', 1]],
+    intervalles: [['hiit-velo', 'HIIT vélo ou rameur', 3], ['circuit', 'Circuit training', 2]],
+    endurance: [['tapis-incline', 'Tapis incliné', 1], ['velo-cardio', 'Vélo, elliptique', 2]],
+    recup: [['mobilite', 'Mobilité', 1, 1], ['etirements', 'Étirements', 1, 1]]
+  },
+  collectif: {
+    technique: [['entrainement-co', 'Entraînement collectif', 2], ['match', 'Match', 3], ['jeu-reduit', 'Jeu réduit', 3], ['technique-balle', 'Technique avec ballon', 1], ['tactique', 'Mise en place tactique', 1]],
+    intervalles: [['sprints-rep', 'Sprints répétés', 2], ['intermittent', 'Intermittent 15/15', 3], ['agilite', 'Agilité, changements de direction', 2]],
+    force: [['squat', 'Squat', 2, 1], ['fentes', 'Fentes', 2, 1], ['nordic', 'Nordic curls (ischios)', 1, 1], ['plio', 'Pliométrie', 2, 1], ['gainage', 'Gainage', 1, 1], ['proprio', 'Proprioception, prévention', 1, 1]],
+    endurance: [['footing', 'Footing', 2], ['fractionne-long', 'Course continue, foncier', 2]],
+    recup: [['mobilite', 'Mobilité', 1, 1], ['etirements', 'Étirements', 1, 1]]
+  },
+  autre: {
+    endurance: [['footing', 'Footing', 2], ['velo-cardio', 'Vélo, elliptique', 2], ['natation-loisir', 'Natation', 2], ['marche-rapide', 'Marche rapide', 1]],
+    intervalles: [['hiit', 'HIIT', 3], ['fractionne', 'Fractionné', 3]],
+    force: [['squat', 'Squat', 2], ['souleve', 'Soulevé de terre', 2], ['dc', 'Développé couché', 1], ['tractions', 'Tractions', 1], ['machines', 'Machines guidées', 1]],
+    hybride: [['circuit', 'Circuit training', 2], ['cross-training', 'Cross-training', 3]],
+    technique: [['cours', 'Cours collectif (danse, pilates…)', 2], ['sport-raquette', 'Sport de raquette', 2], ['escalade', 'Escalade', 2]],
+    recup: [['mobilite', 'Mobilité', 1, 1], ['yoga', 'Yoga', 1, 1], ['marche', 'Marche', 1]]
+  }
+};
+delete TYPES_D.natation_;
+/* EXO[id] porte la discipline : un même geste (squat) a une fiche par sport,
+   pour que la note « spécifique / complémentaire » parle du bon sport. */
+var EXO = {}, EXOS = {};
+Object.keys(EXOS_D).forEach(function (d) {
+  Object.keys(EXOS_D[d]).forEach(function (t) {
+    EXOS_D[d][t] = EXOS_D[d][t].map(function (e) {
+      var o = { id: d + '-' + e[0], nom: e[1], g: e[2], type: t, d: e[3] ? ['_comp'] : [d], disc: d };
+      EXO[o.id] = o; (EXOS[t] = EXOS[t] || []).push(o);
+      return o;
+    });
+  });
 });
 
 /* ─── Repas types ──────────────────────────────────────────────
@@ -247,7 +271,14 @@ var REPAS = [
   { id: 'burger',    c: 'rep', e: '🍔', nom: 'Burger frites',                       k: 1050, p: 38, g: 100, l: 55, q: 20 },
   { id: 'pizza',     c: 'rep', e: '🍕', nom: 'Pizza',                               k: 900,  p: 36, g: 105, l: 35, q: 25 },
   { id: 'kebab',     c: 'rep', e: '🌯', nom: 'Kebab frites',                        k: 1100, p: 45, g: 110, l: 50, q: 20 },
-  { id: 'natty',     c: 'rep', e: '🍱', nom: 'Un plat Natty',                       k: 650,  p: 45, g: 75,  l: 16, q: 95 }
+  { id: 'natty',     c: 'rep', e: '🍱', nom: 'Un plat Natty',                       k: 650,  p: 45, g: 75,  l: 16, q: 95 },
+  /* Les repas « moyens » de la version courte du questionnaire : on ne
+     sait pas ce qu'il y a dans l'assiette, seulement s'il est équilibré. */
+  { id: 'syn-pdj',    c: 'syn', e: '🥣', nom: 'Petit-déjeuner courant',   k: 400, p: 14, g: 58, l: 12, q: 55 },
+  { id: 'syn-pdj-eq', c: 'syn', e: '🫐', nom: 'Petit-déjeuner équilibré', k: 420, p: 26, g: 55, l: 9,  q: 85 },
+  { id: 'syn-cour',   c: 'syn', e: '🍽️', nom: 'Repas courant',            k: 720, p: 28, g: 80, l: 30, q: 48 },
+  { id: 'syn-eq',     c: 'syn', e: '🥗', nom: 'Repas équilibré',          k: 640, p: 42, g: 78, l: 15, q: 88 },
+  { id: 'syn-col',    c: 'syn', e: '🍎', nom: 'Collation',                k: 250, p: 10, g: 32, l: 9,  q: 55 }
 ];
 var REP = {}; REPAS.forEach(function (r) { REP[r.id] = r; });
 
@@ -266,6 +297,9 @@ var INGREDIENTS = [
   ['riz', '🍚', 'Riz blanc', 'tb', 'Glucides rapides : parfaits autour des séances'],
   ['riz-complet', '🍙', 'Riz complet', 'ex', 'Glucides et fibres, l’énergie qui dure'],
   ['pates', '🍝', 'Pâtes', 'tb', 'La recharge en glycogène la plus simple'],
+  ['semoule', '🥘', 'Semoule, couscous, boulgour', 'tb', 'Glucides simples à doser, digestes'],
+  ['cereales', '🥣', 'Céréales du petit-déjeuner', 'm', 'Souvent sucrées : de l’énergie rapide mais peu de fibres'],
+  ['sucre', '🍬', 'Sucre, sucreries, pâtisseries', 'ma', 'Des sucres rapides sans fibres ni protéines, hors effort'],
   ['avoine', '🌾', 'Flocons d’avoine', 'ex', 'Glucides lents et fibres, le petit-déjeuner d’endurance'],
   ['pain-blanc', '🥖', 'Pain blanc', 'm', 'Rapide mais pauvre en fibres hors séance'],
   ['pain-complet', '🍞', 'Pain complet', 'tb', 'Plus de fibres, une énergie plus stable'],
@@ -287,6 +321,22 @@ var INGREDIENTS = [
   ['alcool', '🍷', 'Alcool', 'ma', 'Freine la synthèse protéique et la récupération']
 ].map(function (x) { return { id: x[0], e: x[1], nom: x[2], n: x[3], pourquoi: x[4] }; });
 var NOTE_ING = { ex: 95, tb: 80, b: 62, m: 42, ma: 18 };
+function ing(id) { for (var i = 0; i < INGREDIENTS.length; i++) if (INGREDIENTS[i].id === id) return INGREDIENTS[i]; return null; }
+/* Les glucides qu'on peut cocher (une question = une scène). */
+var GLUCIDES = ['pates', 'riz', 'riz-complet', 'semoule', 'pain-blanc', 'pain-complet', 'cereales', 'avoine', 'patate-douce', 'quinoa', 'legumineuses', 'banane', 'fruits', 'sucre', 'biscuits', 'sodas'];
+
+/* ─── Le but, d'abord (refonte du 29/11/2026) ───────────────────
+   Il commande la suite : une compétition demande la discipline et
+   l'épreuve, un objectif de poids demande le poids visé. */
+var BUTS = [
+  { id: 'perdre',  nom: 'Perdre du poids',            sous: 'Perdre du gras, garder le muscle', ico: 'feu',    obj: 'seche' },
+  { id: 'prendre', nom: 'Prendre du muscle',          sous: 'Construire, proprement',           ico: 'muscu',  obj: 'masse' },
+  { id: 'perf',    nom: 'Préparer une compétition',   sous: 'Ou progresser dans mon sport',     ico: 'chrono', obj: '' },
+  { id: 'forme',   nom: 'Être en forme',              sous: 'Manger mieux, bien récupérer',     ico: 'coeur',  obj: 'forme' }
+];
+var REGIMES = [['tout', 'Je mange de tout'], ['pesce', 'Pescétarien'], ['vege', 'Végétarien']];
+var ALLERGIES = [['gluten', 'Gluten'], ['lait', 'Lait'], ['oeufs', 'Œufs'], ['noix', 'Fruits à coque, arachide'],
+                 ['poissons', 'Poissons, crustacés'], ['soja', 'Soja'], ['sesame', 'Sésame']];
 
 var JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 var J1 = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -299,11 +349,31 @@ var SLOTS = [['pdj', 'Petit-déjeuner'], ['dej', 'Déjeuner'], ['din', 'Dîner']
 var CLE = 'natty_prepa_v1';
 var S = lire() || neuf();
 function neuf() {
-  return { prenom: '', taille: 175, poids: 72, sexe: '', age: 28, discipline: '', competition: '', objectif: '',
-           cible: null, poidsCible: null, creneaux: {}, seances: {}, repas: {}, ingredients: [], pas: 0 };
+  return { prenom: '', taille: 175, poids: 72, sexe: '', age: 28, but: '', discipline: '', competition: '', objectif: '',
+           cible: null, poidsCible: null, duree: 12, programme: '', creneaux: {}, seances: {},
+           diete: '', repas: {}, nbRepas: 3, sautes: null, joursSautes: [], equilibres: null, glucides: [], ingredients: [],
+           prefs: { regime: '', allergies: [], refus: '' }, pas: 0, maj: 0, bilan: 0 };
 }
-function lire() { try { var o = JSON.parse(localStorage.getItem(CLE)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
-function garder() { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} }
+/* Une réponse d'avant la refonte se relit : on en déduit le but, et le
+   fait qu'un programme ou une diète ait été décrit. */
+function completer(o) {
+  var n = neuf();
+  Object.keys(n).forEach(function (k) { if (o[k] === undefined) o[k] = n[k]; });
+  if (!o.prefs || typeof o.prefs !== 'object') o.prefs = n.prefs;
+  if (!o.but && o.objectif) o.but = (o.competition && o.competition !== 'aucune') ? 'perf' : o.objectif === 'seche' ? 'perdre' : o.objectif === 'masse' ? 'prendre' : o.objectif === 'forme' ? 'forme' : 'perf';
+  if (!o.programme && o.creneaux && Object.keys(o.creneaux).length) o.programme = 'oui';
+  if (!o.diete && o.repas && Object.keys(o.repas).length) o.diete = 'oui';
+  return o;
+}
+function lire() { try { var o = JSON.parse(localStorage.getItem(CLE)); return o && typeof o === 'object' ? completer(o) : null; } catch (e) { return null; } }
+function garder() {
+  S.maj = Date.now();
+  try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {}
+  /* Les préférences servent aussi au plan gratuit (assets/plan.js) : même
+     clé, mêmes valeurs, pour qu'il ne les redemande pas. */
+  if (S.prefs && S.prefs.regime) try { localStorage.setItem('natty_plan_prefs', JSON.stringify({ regime: S.prefs.regime, allergies: S.prefs.allergies || [], refus: S.prefs.refus || '', fait: true })); } catch (e) {}
+  if (window.NattyPrepaSurChange) try { window.NattyPrepaSurChange(S); } catch (e) {}
+}
 
 function disc() { for (var i = 0; i < DISCIPLINES.length; i++) if (DISCIPLINES[i].id === S.discipline) return DISCIPLINES[i]; return null; }
 function comp() { for (var i = 0; i < COMPETITIONS.length; i++) if (COMPETITIONS[i].id === S.competition) return COMPETITIONS[i]; return null; }
@@ -317,17 +387,51 @@ function nomSession(k) { var d = +k[0], c = k[1]; return JOURS[d] + ' ' + (c ===
 function seance(k) { return S.seances[k] || (S.seances[k] = { type: '', exos: [], intensite: 6, duree: 60, copie: '' }); }
 
 /* Le parcours, recalculé à chaque pas. */
+function objPoids() { return ['seche', 'descendre', 'masse', 'monter'].indexOf(S.objectif) >= 0; }
 function parcours() {
-  var l = ['prenom', 'taille', 'poids', 'sexe', 'age', 'discipline', 'competition', 'objectif'];
-  if (S.objectif === 'temps' && comp() && comp().base) l.push('cible');
-  if (S.objectif === 'descendre' || S.objectif === 'monter') l.push('poidsCible');
-  l.push('semaine');
-  sessions().forEach(function (k) {
-    l.push('type:' + k);
-    if (!seance(k).copie) { l.push('exos:' + k); l.push('intensite:' + k); }
-  });
-  l.push('repas', 'ingredients', 'calcul', 'resultat');
+  /* 1. Le profil. */
+  var l = ['prenom', 'taille', 'poids', 'sexe', 'age', 'but'];
+  /* 2. L'objectif, précis, et sa durée. */
+  if (S.but === 'perf') {
+    l.push('discipline', 'competition', 'objectif');
+    if (S.objectif === 'temps' && comp() && comp().base) l.push('cible');
+  }
+  if (objPoids()) l.push('poidsCible');
+  l.push('duree');
+  /* 3. L'entraînement : détaillé, ou un écran qui dit ce qu'on y perd. */
+  l.push('programme');
+  if (S.programme === 'oui') {
+    if (S.but !== 'perf') l.push('discipline');
+    l.push('semaine');
+    sessions().forEach(function (k) {
+      l.push('type:' + k);
+      if (!seance(k).copie) { l.push('exos:' + k); l.push('intensite:' + k); }
+    });
+  } else if (S.programme === 'non') l.push('sansProgramme');
+  /* 4. L'alimentation : les habitudes seulement. */
+  l.push('diete');
+  if (S.diete === 'oui') l.push('repas');
+  else if (S.diete === 'non' || S.diete === 'simple') {
+    l.push('nbRepas', 'sautes');
+    if (S.sautes > 0) l.push('joursSautes');
+    l.push('equilibres');
+  } else if (S.diete === 'passer') l.push('sansAlim');
+  if (S.diete && S.diete !== 'passer') l.push('glucides');
+  /* 5. L'app, puis les préférences. */
+  l.push('introAnalyse', 'regime', 'allergies', 'refus', 'calcul', 'resultat');
   return l;
+}
+/* Les sections du questionnaire, pour y revenir depuis le compte. */
+var SECTIONS = { profil: 'prenom', objectif: 'but', entrainement: 'programme', alimentation: 'diete', preferences: 'regime', bilan: 'resultat' };
+function etatSections() {
+  return {
+    profil: !!(S.prenom && S.sexe && S.poids && S.taille && S.age),
+    objectif: !!(S.but && S.objectif && S.duree && (!objPoids() || S.poidsCible)),
+    entrainement: S.programme === 'oui' && sessions().length > 0 && sessions().every(function (k) { var s = seance(k); return s.type && (s.copie || s.exos.length); }),
+    alimentation: S.diete === 'oui' ? [0, 1, 2, 3, 4, 5, 6].every(function (d) { var r = S.repas[d]; return r && r.pdj && r.dej && r.din; })
+      : (S.diete === 'non' || S.diete === 'simple') ? (S.sautes != null && S.equilibres != null) : false,
+    preferences: !!(S.prefs && S.prefs.regime)
+  };
 }
 
 /* Le plan gratuit (plan.html) relit les réponses et l'analyse SANS les
@@ -337,11 +441,23 @@ function parcours() {
 window.NattyPrepa = {
   etat: function () { return S; }, analyser: analyser, sessions: sessions, nomSession: nomSession,
   typeDe: typeDe, discipline: disc, competition: comp, prenom: prenomCourt, JOURS: JOURS,
-  /* Le test est-il allé assez loin pour composer une semaine ? */
-  complet: function () { return !!(S.sexe && S.poids && S.taille && S.age && S.objectif && S.discipline); }
+  /* Le profil et l'objectif sont-ils là ? C'est ce qu'exigent les deux
+     commandes, et ce qui suffit à composer une semaine. */
+  complet: function () { var e = etatSections(); return e.profil && e.objectif; },
+  sections: etatSections, SECTIONS: SECTIONS, BUTS: BUTS,
+  /* L'état venu du compte (assets/prepa-compte.js) remplace celui de
+     l'appareil quand il est plus récent. */
+  remplacer: function (o) { if (o && typeof o === 'object') { S = completer(o); try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} } },
+  garder: garder
 };
 if (window.NATTY_PREPA_SANS_SCENE) return;
 
+var SUITE = (function () {
+  var v = new URLSearchParams(location.search).get('suite') || '';
+  var ok = /^(carte|compte|plan|offre|madeforme)\.html([?#][\w=&%.\-]*)?$/.test(v);
+  try { if (ok) sessionStorage.setItem('natty_prepa_suite', v); else v = sessionStorage.getItem('natty_prepa_suite') || ''; } catch (e) {}
+  return /^(carte|compte|plan|offre|madeforme)\.html/.test(v) ? v : '';
+})();
 var zone = document.getElementById('zone');
 var cta = document.getElementById('cta'), ctaTxt = document.getElementById('ctaTxt');
 var retour = document.getElementById('retour');
@@ -576,7 +692,8 @@ var SCENES = {
       valide: function () { return !!S.discipline; },
       monter: function (el) {
         choixUnique(el, '.carte', 'discipline', function (v) {
-          if (S.discipline !== v) { S.competition = ''; S.objectif = ''; S.cible = null; }
+          if (S.discipline !== v && S.but === 'perf') { S.competition = ''; S.objectif = ''; S.cible = null; }
+          if (S.discipline !== v) S.seances = {};
           S.discipline = v; setTimeout(suivant, 420);
         });
       }
@@ -629,9 +746,12 @@ var SCENES = {
     };
   },
   poidsCible: function () {
-    if (S.poidsCible == null) S.poidsCible = Math.round(S.objectif === 'descendre' ? S.poids - 4 : S.poids + 3);
+    var baisse = S.objectif === 'descendre' || S.objectif === 'seche';
+    if (S.poidsCible == null || (baisse ? S.poidsCible > S.poids : S.poidsCible < S.poids)) S.poidsCible = Math.round(baisse ? S.poids - 4 : S.poids + 3);
+    var txt = S.objectif === 'descendre' ? 'La limite de la catégorie que tu vises.' : S.objectif === 'monter' ? 'Le poids de ta prochaine catégorie.'
+      : 'Aujourd’hui : ' + String(S.poids).replace('.', ',') + ' kg.';
     return {
-      html: titre('Quel poids vises-tu ?') + aide(S.objectif === 'descendre' ? 'La limite de la catégorie que tu vises.' : 'Le poids de ta prochaine catégorie.')
+      html: titre('Quel poids vises-tu ?') + aide(txt)
         + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rPc"></div><span class="unite">kg</span></div>',
       monter: function (el) {
         roue(el.querySelector('#rPc'), plage(40, 160), Math.round(S.poidsCible) - 40, function (i) { S.poidsCible = 40 + i; garder(); });
@@ -667,11 +787,15 @@ var SCENES = {
   },
   type: function (k) {
     var s = seance(k), ls = sessions(), avant = ls.slice(0, ls.indexOf(k)).filter(function (x) { return S.seances[x] && S.seances[x].type && !S.seances[x].copie; }).pop();
-    var ordre = TYPES.slice().sort(function (a, b) { return pertinence(b.id) - pertinence(a.id); });
+    /* Seulement les séances qui existent dans CE sport, nommées comme on les
+       nomme dans ce sport : un nageur ne choisit pas entre « footing » et
+       « charges ». */
+    var TD = TYPES_D[S.discipline] || TYPES_D.autre;
+    var ordre = Object.keys(TD).map(typeDe);
     return {
       html: titre(esc(nomSession(k)) + ', c’est quoi ?')
         + '<div class="ctrl choix deux" data-c style="--c:2">' + ordre.map(function (t) {
-          return '<button type="button" class="carte' + (s.type === t.id && !s.copie ? ' on' : '') + '" data-v="' + t.id + '">' + ico(t.id) + '<b>' + t.nom + '</b><span>' + t.sous + '</span></button>';
+          return '<button type="button" class="carte' + (s.type === t.id && !s.copie ? ' on' : '') + '" data-v="' + t.id + '">' + ico(t.id) + '<b>' + t.nom + '</b><span>' + TD[t.id] + '</span></button>';
         }).join('') + '</div>'
         + (avant ? '<button type="button" class="raccourci" data-c style="--c:3" id="copie">La même séance que ' + esc(nomSession(avant)) + '</button>' : ''),
       valide: function () { return !!s.type; },
@@ -690,8 +814,8 @@ var SCENES = {
     };
   },
   exos: function (k) {
-    var s = seance(k), d = S.discipline;
-    var liste = EXOS[s.type] || [];
+    var s = seance(k), d = EXOS_D[S.discipline] ? S.discipline : 'autre';
+    var liste = EXOS_D[d][s.type] || [];
     var spec = liste.filter(function (e) { return e.d.indexOf(d) >= 0; });
     var autres = liste.filter(function (e) { return e.d.indexOf(d) < 0; });
     function puces(l) {
@@ -703,7 +827,7 @@ var SCENES = {
       classe: 'large haut',
       html: titre('Qu’est-ce que tu fais ' + esc(nomSession(k).toLowerCase()) + ' ?') + aide('Touche tous les exercices de la séance.')
         + '<div class="ctrl" data-c style="--c:2">'
-        + (spec.length ? '<div class="groupe"><h3>Spécifique ' + esc(disc().nom) + '</h3>' + puces(spec) + '</div>' : '')
+        + (spec.length ? '<div class="groupe"><h3>' + (d === 'autre' ? 'Exercices' : 'Spécifique ' + esc(disc().nom)) + '</h3>' + puces(spec) + '</div>' : '')
         + (autres.length ? '<div class="groupe"><h3>' + (spec.length ? 'Complémentaire' : 'Exercices') + '</h3>' + puces(autres) + '</div>' : '')
         + '</div>',
       valide: function () { return s.exos.length > 0; },
@@ -762,10 +886,12 @@ var SCENES = {
     return {
       classe: 'large haut',
       html: titre('Et tes repas ?') + aide('Jour par jour, touche ce que tu manges d’habitude.')
-        + '<div class="ctrl" data-c style="--c:2"><div class="onglets" id="ong">' + J1.map(function (j, d) { return '<button type="button" class="onglet" data-d="' + d + '">' + j + '</button>'; }).join('') + '</div><div id="corpsR"></div></div>',
+        + '<div class="ctrl" data-c style="--c:2"><div class="onglets" id="ong">' + J1.map(function (j, d) { return '<button type="button" class="onglet" data-d="' + d + '">' + j + '</button>'; }).join('') + '</div><div id="corpsR"></div>'
+        + '<button type="button" class="raccourci" id="court">Trop long ? Répondre en version courte</button></div>',
       valide: function () { for (var d = 0; d < 7; d++) if (!pret(d)) return false; return true; },
       cta: 'Continuer',
       monter: function (el) {
+        el.querySelector('#court').addEventListener('click', function () { S.diete = 'simple'; garder(); aller(S.pas, 1); });
         var ong = el.querySelector('#ong'), c = el.querySelector('#corpsR');
         function peindre() {
           if (S.repas[jour]) S.repas[jour].vu = 1;
@@ -809,6 +935,210 @@ var SCENES = {
       }
     };
   },
+  but: function () {
+    return {
+      html: titre('Quel est ton objectif ?') + aide('Tout le reste se règle là-dessus.')
+        + '<div class="ctrl choix" data-c style="--c:2">' + BUTS.map(function (b) {
+          return '<button type="button" class="carte' + (S.but === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + ico(b.ico) + '<b>' + b.nom + '</b><span>' + b.sous + '</span></button>';
+        }).join('') + '</div>',
+      valide: function () { return !!S.but; },
+      monter: function (el) {
+        choixUnique(el, '.carte', 'but', function (v) {
+          var b = BUTS.filter(function (x) { return x.id === v; })[0];
+          if (S.but !== v) { S.poidsCible = null; S.cible = null; S.competition = ''; S.objectif = b.obj; }
+          S.but = v; setTimeout(suivant, 420);
+        });
+      }
+    };
+  },
+  duree: function () {
+    var c = comp();
+    var t = c ? 'Dans combien de semaines ?' : objPoids() ? 'En combien de temps ?' : 'Sur combien de temps ?';
+    var a = c ? 'Le nombre de semaines avant ' + esc(c.nom) + '.' : objPoids() ? 'Le temps que tu te donnes pour l’atteindre.' : 'La durée de ta préparation.';
+    return {
+      html: titre(t) + aide(a)
+        + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rSem"></div><span class="unite" style="width:auto">semaines</span></div>'
+        + '<p class="compte" data-c style="--c:3" id="rythme"></p>',
+      monter: function (el) {
+        var r = el.querySelector('#rythme');
+        function dire() {
+          if (!objPoids() || !S.poidsCible) { r.textContent = ''; return; }
+          var kg = (S.poidsCible - S.poids) / S.duree, pc = Math.abs(kg) / S.poids * 100;
+          r.innerHTML = 'Soit <b>' + (kg >= 0 ? '+' : '−') + Math.abs(kg).toFixed(2).replace('.', ',') + ' kg par semaine</b>'
+            + (kg < 0 && pc > 1 ? '<br>Rapide : au-delà de 1 % du poids par semaine, on perd aussi du muscle.' : kg > 0 && pc > .5 ? '<br>Ambitieux : au-delà, le gain se fait surtout en gras.' : '');
+        }
+        roue(el.querySelector('#rSem'), plage(2, 52), clamp(S.duree || 12, 2, 52) - 2, function (i) { S.duree = 2 + i; dire(); garder(); });
+        if (!S.duree) S.duree = 12;
+        dire();
+      }
+    };
+  },
+  programme: function () {
+    var o = [['oui', 'Oui, je le détaille', 'Mes séances de la semaine', 'semaineI'], ['non', 'Non, pas maintenant', 'On estimera ta dépense', 'aucune']];
+    return {
+      html: titre('Tu suis un programme d’entraînement ?') + aide('Tes séances changent tes besoins, jour par jour.')
+        + '<div class="ctrl choix" data-c style="--c:2">' + o.map(function (x) {
+          return '<button type="button" class="carte' + (S.programme === x[0] ? ' on' : '') + '" data-v="' + x[0] + '">' + ico(x[0] === 'oui' ? 'endurance' : 'aucune') + '<b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
+        }).join('') + '</div>',
+      valide: function () { return !!S.programme; },
+      monter: function (el) { choixUnique(el, '.carte', 'programme', function (v) { S.programme = v; setTimeout(suivant, 420); }); }
+    };
+  },
+  sansProgramme: function () {
+    return {
+      html: titre('Ton analyse sera moins précise')
+        + aide('Sans tes séances, on estime ta dépense au lieu de la calculer, et on ne peut pas placer tes glucides autour de tes efforts.')
+        + aide('Tu pourras détailler ton programme à tout moment depuis ton compte, dans <b>Mon profil</b>.', 2)
+        + '<button type="button" class="raccourci" data-c style="--c:3" id="finalement">Finalement, je le détaille maintenant</button>',
+      cta: 'Continuer sans',
+      monter: function (el) {
+        el.querySelector('#finalement').addEventListener('click', function () { S.programme = 'oui'; garder(); aller(S.pas, 1); });
+      }
+    };
+  },
+  diete: function () {
+    var o = [['oui', 'Oui, je la décris', 'Repas par repas, sur une semaine type'], ['non', 'Non, je mange au feeling', 'Quelques questions sur tes habitudes'], ['passer', 'Passer cette partie', 'Je la remplirai plus tard']];
+    return {
+      html: titre('Tu suis une alimentation précise ?') + aide('Les mêmes repas d’une semaine à l’autre, ou presque.')
+        + '<div class="ctrl choix" data-c style="--c:2">' + o.map(function (x) {
+          return '<button type="button" class="carte' + (S.diete === x[0] ? ' on' : '') + '" data-v="' + x[0] + '">' + ico(x[0] === 'oui' ? 'balance' : x[0] === 'non' ? 'coeur' : 'aucune') + '<b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
+        }).join('') + '</div>',
+      valide: function () { return !!S.diete; },
+      monter: function (el) { choixUnique(el, '.carte', 'diete', function (v) { S.diete = v; setTimeout(suivant, 420); }); }
+    };
+  },
+  sansAlim: function () {
+    return {
+      html: titre('Ton analyse sera moins précise')
+        + aide('Sans tes repas, on part d’une alimentation moyenne : tes notes et tes conseils ne parleront pas vraiment de toi.')
+        + aide('Tu pourras la compléter à tout moment depuis ton compte, dans <b>Mon profil</b>.', 2)
+        + '<button type="button" class="raccourci" data-c style="--c:3" id="court">Répondre en version courte (3 questions)</button>',
+      cta: 'Continuer sans',
+      monter: function (el) {
+        el.querySelector('#court').addEventListener('click', function () { S.diete = 'simple'; garder(); aller(S.pas, 1); });
+      }
+    };
+  },
+  nbRepas: function () {
+    var o = [[2, '2 repas', 'Je saute souvent le petit-déjeuner'], [3, '3 repas', 'Petit-déjeuner, déjeuner, dîner'], [4, '3 repas et une collation', 'Un goûter, un en-cas'], [5, 'Plus, en petites prises', 'Je mange souvent, en petites quantités']];
+    return {
+      html: titre('Combien de repas par jour ?') + aide('Une journée habituelle.')
+        + '<div class="ctrl choix" data-c style="--c:2">' + o.map(function (x) {
+          return '<button type="button" class="carte' + (S.nbRepas === x[0] ? ' on' : '') + '" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
+        }).join('') + '</div>',
+      valide: function () { return !!S.nbRepas; },
+      monter: function (el) { choixUnique(el, '.carte', 'nbRepas', function (v) { S.nbRepas = +v; if (S.equilibres != null) S.equilibres = Math.min(S.equilibres, +v * 7); setTimeout(suivant, 420); }); }
+    };
+  },
+  sautes: function () {
+    var o = [[0, 'Jamais'], [2, '1 ou 2 fois'], [4, '3 à 5 fois'], [7, 'Plus de 5 fois']];
+    return {
+      html: titre('Tu sautes un repas combien de fois par semaine ?')
+        + '<div class="ctrl choix" data-c style="--c:2">' + o.map(function (x) {
+          return '<button type="button" class="carte' + (S.sautes === x[0] ? ' on' : '') + '" data-v="' + x[0] + '"><b>' + x[1] + '</b></button>';
+        }).join('') + '</div>',
+      valide: function () { return S.sautes != null; },
+      monter: function (el) { choixUnique(el, '.carte', 'sautes', function (v) { S.sautes = +v; setTimeout(suivant, 420); }); }
+    };
+  },
+  joursSautes: function () {
+    return {
+      html: titre('Quels jours, le plus souvent ?') + aide('Touche les jours. Si ça varie, continue sans rien toucher.')
+        + '<div class="ctrl puces" data-c style="--c:2">' + JOURS.map(function (j, d) {
+          return '<button type="button" class="puce' + (S.joursSautes.indexOf(d) >= 0 ? ' on' : '') + '" data-v="' + d + '">' + j + '</button>';
+        }).join('') + '</div>',
+      monter: function (el) {
+        el.querySelectorAll('.puce').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var v = +b.getAttribute('data-v'), i = S.joursSautes.indexOf(v);
+            if (i >= 0) S.joursSautes.splice(i, 1); else S.joursSautes.push(v);
+            b.classList.toggle('on', i < 0); garder();
+          });
+        });
+      }
+    };
+  },
+  equilibres: function () {
+    var max = (S.nbRepas || 3) * 7;
+    if (S.equilibres == null) S.equilibres = Math.round(max / 2);
+    return {
+      html: titre('Combien de repas vraiment équilibrés par semaine ?') + aide('Une protéine, un féculent, des légumes, peu transformé.')
+        + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rEq"></div><span class="unite" style="width:auto">sur ' + max + '</span></div>',
+      monter: function (el) {
+        roue(el.querySelector('#rEq'), plage(0, max), Math.min(S.equilibres, max), function (i) { S.equilibres = i; garder(); });
+      }
+    };
+  },
+  glucides: function () {
+    return {
+      classe: 'large haut',
+      html: titre('Tes glucides, c’est surtout…') + aide('Touche ceux que tu manges le plus souvent.')
+        + '<div class="ctrl puces" data-c style="--c:2">' + GLUCIDES.map(function (id) {
+          var x = ing(id);
+          return '<button type="button" class="puce' + (S.glucides.indexOf(id) >= 0 ? ' on' : '') + '" data-v="' + id + '"><span class="e">' + x.e + '</span>' + x.nom + '</button>';
+        }).join('') + '</div>',
+      valide: function () { return S.glucides.length > 0; },
+      monter: function (el) {
+        el.querySelectorAll('.puce').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var v = b.getAttribute('data-v'), i = S.glucides.indexOf(v);
+            if (i >= 0) S.glucides.splice(i, 1); else S.glucides.push(v);
+            b.classList.toggle('on', i < 0); garder(); verifier();
+          });
+        });
+      }
+    };
+  },
+  introAnalyse: function () {
+    return {
+      html: '<div class="intro-scan" data-c style="--c:0"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="30"/>'
+        + '<path class="sc" d="M14 60h92"/><path d="M48 52c4-6 20-6 24 0M44 68c6 6 26 6 32 0"/></svg></div>'
+        + titre('Dans l’app, une photo suffit')
+        + aide('Natty reconnaît chaque ingrédient de ton assiette, estime son poids et calcule la vraie composition du plat : protéines, glucides, lipides.')
+        + aide('Pas de portions types comme ici : ce que tu manges vraiment, repas après repas.', 2),
+      cta: 'Dernières questions'
+    };
+  },
+  regime: function () {
+    return {
+      html: titre('Tu manges…')
+        + '<div class="ctrl choix" data-c style="--c:2">' + REGIMES.map(function (x) {
+          return '<button type="button" class="carte' + (S.prefs.regime === x[0] ? ' on' : '') + '" data-v="' + x[0] + '"><b>' + x[1] + '</b></button>';
+        }).join('') + '</div>',
+      valide: function () { return !!S.prefs.regime; },
+      monter: function (el) { choixUnique(el, '.carte', 'regime', function (v) { S.prefs.regime = v; garder(); setTimeout(suivant, 420); }); }
+    };
+  },
+  allergies: function () {
+    return {
+      html: titre('Des allergies ou intolérances ?') + aide('Touche-les. Sinon, continue.')
+        + '<div class="ctrl puces" data-c style="--c:2">' + ALLERGIES.map(function (x) {
+          return '<button type="button" class="puce' + (S.prefs.allergies.indexOf(x[0]) >= 0 ? ' on' : '') + '" data-v="' + x[0] + '">' + x[1] + '</button>';
+        }).join('') + '</div>',
+      cta: S.prefs.allergies.length ? 'Continuer' : 'Aucune',
+      monter: function (el) {
+        el.querySelectorAll('.puce').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var v = b.getAttribute('data-v'), i = S.prefs.allergies.indexOf(v);
+            if (i >= 0) S.prefs.allergies.splice(i, 1); else S.prefs.allergies.push(v);
+            b.classList.toggle('on', i < 0); garder();
+            ctaTxt.textContent = S.prefs.allergies.length ? 'Continuer' : 'Aucune';
+          });
+        });
+      }
+    };
+  },
+  refus: function () {
+    return {
+      html: titre('Ce que tu ne manges pas ?') + aide('Facultatif. Sépare par des virgules.')
+        + '<div class="ctrl" data-c style="--c:2"><input class="champ" id="fRefus" type="text" placeholder="Champignons, coriandre…" maxlength="160" value="' + esc(S.prefs.refus || '') + '"></div>',
+      cta: 'Voir mon analyse',
+      monter: function (el) {
+        var f = el.querySelector('#fRefus');
+        f.addEventListener('input', function () { S.prefs.refus = f.value; garder(); });
+      }
+    };
+  },
   calcul: function () {
     var L = ['On additionne tes séances…', 'On calcule ta dépense, jour par jour…', 'On place tes glucides autour des efforts…', 'On regarde ta récupération…', 'On estime ton temps…'];
     return {
@@ -826,6 +1156,8 @@ var SCENES = {
   },
   resultat: function () {
     var A = analyser();
+    /* Le compte affiche « Voir mon bilan » dès qu'il a été vu une fois. */
+    if (!S.bilan) { S.bilan = Date.now(); garder(); }
     return { classe: 'large haut', sansCta: true, html: rendreResultat(A), monter: function (el) { brancherResultat(el); } };
   }
 };
@@ -864,13 +1196,47 @@ function lettre(n) {
 function pill(n) { var l = lettre(n); return '<span class="pill ' + l[1] + '">' + l[0] + '</span>'; }
 function hm(min) { min = Math.round(min); var h = Math.floor(min / 60), m = min % 60; return h ? h + ' h ' + deux(m) : m + ' min'; }
 
+/* Les repas de la semaine. Décrits, on les prend tels quels ; sinon on les
+   compose depuis les habitudes (nombre de repas, repas sautés, repas
+   équilibrés) avec des repas « moyens » — et l'écran dit que c'est moins
+   précis. */
+function repasSemaine() {
+  if (S.diete === 'oui') return [0, 1, 2, 3, 4, 5, 6].map(function (d) { return S.repas[d] || {}; });
+  var passe = S.diete !== 'non' && S.diete !== 'simple';
+  var nb = passe ? 3 : (S.nbRepas || 3);
+  var sau = passe ? 1 : (S.sautes || 0);
+  var eq = passe ? 10 : (S.equilibres == null ? Math.round(nb * 3.5) : S.equilibres);
+  var R = [];
+  for (var d = 0; d < 7; d++) R.push({ pdj: nb >= 3 ? 'syn-pdj' : 'rien-pdj', dej: 'syn-cour', din: 'syn-cour', col: Math.max(0, nb - 3) });
+  var jours = S.joursSautes && S.joursSautes.length ? S.joursSautes.slice().sort() : [0, 1, 2, 3, 4, 5, 6];
+  var ordre = nb >= 3 ? ['pdj', 'dej', 'din'] : ['dej', 'din'];
+  for (var i = 0; i < sau; i++) {
+    var j = R[jours[i % jours.length]];
+    for (var o = 0; o < ordre.length; o++) { var sl = ordre[o]; if (j[sl] !== 'rien' && j[sl] !== 'rien-pdj') { j[sl] = sl === 'pdj' ? 'rien-pdj' : 'rien'; break; } }
+  }
+  /* Les repas équilibrés : les déjeuners et dîners d'abord, puis les
+     petits-déjeuners, réparties sur la semaine. */
+  ['dej', 'din', 'pdj'].forEach(function (sl) {
+    for (var d = 0; d < 7 && eq > 0; d++) {
+      var x = R[d][sl];
+      if (x === 'syn-cour') { R[d][sl] = 'syn-eq'; eq--; } else if (x === 'syn-pdj') { R[d][sl] = 'syn-pdj-eq'; eq--; }
+    }
+  });
+  return R;
+}
+function listeGlucides() { return (S.glucides && S.glucides.length ? S.glucides : S.ingredients || []).filter(ing); }
+
 function analyser() {
   var P = S.poids, H = S.taille, A = S.age;
+  var SEM = repasSemaine();
   var bmrH = 10 * P + 6.25 * H - 5 * A + 5, bmrF = 10 * P + 6.25 * H - 5 * A - 161;
   var bmr = S.sexe === 'homme' ? bmrH : S.sexe === 'femme' ? bmrF : (bmrH + bmrF) / 2;
   var obj = S.objectif;
   var ajust = (obj === 'seche' || obj === 'descendre') ? 0.88 : (obj === 'masse' || obj === 'monter') ? 1.1 : 1;
   var protCible = (obj === 'seche' || obj === 'descendre') ? [2.0, 2.4] : [1.6, 2.2];
+  /* Un poids visé en N semaines : l'écart de chaque jour, borné pour
+     rester tenable (−900 à +450 kcal). */
+  var ajKcal = (objPoids() && S.poidsCible && S.duree) ? clamp((S.poidsCible - P) * 7700 / (S.duree * 7), -900, 450) : null;
 
   /* Chaque séance : sa dépense, ses glucides consommés, ses repas avant/après. */
   var SEA = sessions().map(function (k) {
@@ -886,13 +1252,15 @@ function analyser() {
 
   var JRS = [];
   for (var d = 0; d < 7; d++) {
-    var r = S.repas[d] || {};
+    var r = SEM[d] || {};
     var ses = SEA.filter(function (x) { return x.d === d; });
     var dep = ses.reduce(function (a, x) { return a + x.kcal; }, 0);
     var heq = ses.reduce(function (a, x) { return a + x.s.duree / 60 * (x.s.intensite / 7) * (x.s.type === 'recup' ? .3 : x.s.type === 'force' ? .6 : 1); }, 0);
-    var besoin = (bmr * 1.4 + dep) * ajust;
+    var maint = bmr * 1.4 + dep;
+    var besoin = ajKcal != null ? maint + ajKcal : maint * ajust;
     var gluCible = clamp(3.5 + 2.6 * heq, 3, 10);
     var rp = SLOTS.map(function (sl) { return REP[r[sl[0]]] || REP[sl[0] === 'pdj' ? 'rien-pdj' : 'rien']; });
+    for (var cc = 0; cc < (r.col || 0); cc++) rp.push(REP['syn-col']);
     var tot = rp.reduce(function (a, x) { return { k: a.k + x.k, p: a.p + x.p, g: a.g + x.g, l: a.l + x.l }; }, { k: 0, p: 0, g: 0, l: 0 });
 
     var quant = dansBornes(tot.k / besoin, .92, 1.08, 220);
@@ -925,12 +1293,13 @@ function analyser() {
     var qual = qk.length ? qk.reduce(function (a, x) { return a + x.q * x.k; }, 0) / qk.reduce(function (a, x) { return a + x.k; }, 0) : 30;
 
     var note = .2 * quant + .25 * glucides + .2 * proteines + .15 * repart + .2 * qual;
-    JRS.push({ d: d, ses: ses, dep: dep, besoin: besoin, tot: tot, gkg: gkg, pkg: pkg, gluCible: gluCible, rp: rp, r: r,
+    JRS.push({ d: d, ses: ses, dep: dep, besoin: besoin, maint: maint, tot: tot, gkg: gkg, pkg: pkg, gluCible: gluCible, rp: rp, r: r,
       quant: quant, glucides: glucides, gPhase: gPhase, proteines: proteines, pRec: pRec, repart: repart, qual: qual, note: note, sautes: sautes });
   }
 
   var moy = function (f) { var s = 0, w = 0; JRS.forEach(function (j) { var p = j.ses.length ? 1.3 : 1; s += f(j) * p; w += p; }); return s / w; };
-  var ingQ = S.ingredients.length ? S.ingredients.reduce(function (a, id) { var x = INGREDIENTS.filter(function (i) { return i.id === id; })[0]; return a + NOTE_ING[x.n]; }, 0) / S.ingredients.length : 60;
+  var LG = listeGlucides();
+  var ingQ = LG.length ? LG.reduce(function (a, id) { return a + NOTE_ING[ing(id).n]; }, 0) / LG.length : 60;
   var C = {
     repart: moy(function (j) { return j.repart; }),
     qual: .7 * moy(function (j) { return j.qual; }) + .3 * ingQ,
@@ -949,6 +1318,9 @@ function analyser() {
   var c = comp(), ref = (c && c.ref) || 300;
   var vol = clamp((disc() && disc().fam === 'force' ? minTot : minEnd) / ref, 0, 1.25);
   var F = clamp(.55 * Math.min(vol, 1.2) + .2 * (iMoy / 10) + .25 * spec, 0, 1.1);
+  /* Sans programme, on ne sait rien de l'entraînement : une préparation
+     moyenne, plutôt qu'une note nulle qui accuserait à tort. */
+  if (!SEA.length) F = .55;
 
   /* Le temps probable : un finisseur médian, corrigé par la préparation. */
   var temps = null;
@@ -963,8 +1335,9 @@ function analyser() {
   }
 
   /* Bilan énergétique, pour les objectifs de poids. */
-  var bilan = JRS.reduce(function (a, j) { return a + (j.tot.k - j.besoin / ajust); }, 0);
-  return { JRS: JRS, SEA: SEA, C: C, N: N, F: F, temps: temps, bilan: bilan, spec: spec, minTot: minTot, iMoy: iMoy, protCible: protCible };
+  var bilan = JRS.reduce(function (a, j) { return a + (j.tot.k - j.maint); }, 0);
+  var precis = { ent: S.programme === 'oui' && SEA.length > 0, alim: S.diete === 'oui' };
+  return { JRS: JRS, SEA: SEA, C: C, N: N, F: F, temps: temps, bilan: bilan, spec: spec, minTot: minTot, iMoy: iMoy, protCible: protCible, precis: precis, ajKcal: ajKcal };
 }
 
 /* ─── Le rendu des résultats ─────────────────────────────────── */
@@ -996,7 +1369,17 @@ function rendreResultat(A) {
       h += '<p class="ecart" data-c style="--c:3">Ton entraînement compte pour 60 % de cet indice, ton alimentation pour 40 %.</p>';
     }
   }
+  if (objPoids() && S.poidsCible && S.duree) {
+    h += '<p class="ecart" data-c style="--c:4">Ton objectif : <b>' + String(S.poids).replace('.', ',') + ' → ' + S.poidsCible + ' kg en ' + S.duree + ' semaines</b>, soit environ ' + Math.round(Math.abs(A.ajKcal)) + ' kcal ' + (A.ajKcal < 0 ? 'de moins' : 'de plus') + ' que ta dépense chaque jour.</p>';
+  }
   h += '</div>';
+
+  /* Ce que l'analyse ne sait pas, dit avant la note. */
+  if (!A.precis.ent || !A.precis.alim) {
+    var manque = [!A.precis.ent ? 'ton programme d’entraînement' : '', !A.precis.alim ? 'tes repas, jour par jour' : ''].filter(Boolean);
+    h += '<div class="precis" data-c style="--c:4"><b>Analyse moins précise</b><p>Il nous manque ' + manque.join(' et ') + ' : ' + (!A.precis.alim ? 'tes repas sont comptés comme des repas moyens' : 'ta dépense est estimée')
+      + '. Tu peux compléter depuis ton compte, dans Mon profil.</p><a href="compte.html">Compléter mon profil</a></div>';
+  }
 
   /* La note */
   var CR = [
@@ -1018,7 +1401,7 @@ function rendreResultat(A) {
   }).join('') + '</div></section>';
 
   /* Par séance et par exercice */
-  h += '<section class="res-section"><h2>Par séance et par exercice</h2>' + A.SEA.map(function (x) {
+  if (A.SEA.length) h += '<section class="res-section"><h2>Par séance et par exercice</h2>' + A.SEA.map(function (x) {
     var j = A.JRS[x.d], r = j.r;
     var av = REP[r[x.avant]] || {}, ap = REP[r[x.apres]] || {};
     var carbu = clamp(Math.round(j.tot.g / Math.max(1, j.gluCible * S.poids) * 100), 0, 140);
@@ -1033,7 +1416,7 @@ function rendreResultat(A) {
          bien » avec 27 % du carburant du jour, vu au banc). */
       var n = Math.pow(Math.max(5, sp), .2) * Math.pow(Math.max(5, fuel), .5) * Math.pow(Math.max(5, rc), .3);
       var dem = e.g === 3 ? 'glycogène très sollicité' : e.g === 2 ? 'glycogène sollicité' : 'peu de glycogène';
-      return '<div class="exo"><b>' + e.nom + '</b>' + pill(n) + '<p>' + (sp === 100 ? 'Spécifique ' + esc(disc().nom) : 'Complémentaire') + ' · ' + dem + (e.g === 3 ? ' · carburant du jour ' + Math.min(100, carbu) + ' %' : '') + '</p></div>';
+      return '<div class="exo"><b>' + e.nom + '</b>' + pill(n) + '<p>' + (sp === 100 ? (disc() && S.discipline !== 'autre' ? 'Spécifique ' + esc(disc().nom) : 'Exercice') : 'Complémentaire') + ' · ' + dem + (e.g === 3 ? ' · carburant du jour ' + Math.min(100, carbu) + ' %' : '') + '</p></div>';
     }).join('');
     return '<div class="carte-res"><div class="tete"><b>' + nomSession(x.k) + ' · ' + x.t.nom + '</b><span>' + hm(x.s.duree) + ' · ' + x.s.intensite + '/10 · ~' + Math.round(x.kcal) + ' kcal</span></div>'
       + '<p class="info">Avant : ' + esc((av.nom || '—').toLowerCase()) + ' · après : ' + esc((ap.nom || '—').toLowerCase()) + ' (' + (ap.p || 0) + ' g de protéines)</p>' + exos + '</div>';
@@ -1055,13 +1438,14 @@ function rendreResultat(A) {
     else if (v.avant && m.g / S.poids < .9) txt += ' · un peu léger en glucides avant l’effort';
     return { m: m, v: v, n: n, txt: txt };
   }).sort(function (a, b) { return b.v.n - a.v.n; });
-  h += '<section class="res-section"><h2>Par repas</h2>' + lr.map(function (x) {
+  if (A.precis.alim) h += '<section class="res-section"><h2>Par repas</h2>' + lr.map(function (x) {
     return '<div class="elem"><span class="e">' + x.m.e + '</span><b>' + x.m.nom + ' <span style="color:var(--muted);font-weight:300">· ' + x.v.n + '×</span></b>' + pill(x.n) + '<p>' + x.txt + '</p></div>';
   }).join('') + '</section>';
 
   /* Par ingrédient */
-  h += '<section class="res-section"><h2>Par ingrédient</h2>' + S.ingredients.map(function (id) {
-    var x = INGREDIENTS.filter(function (i) { return i.id === id; })[0];
+  var LG = listeGlucides();
+  if (LG.length) h += '<section class="res-section"><h2>' + (S.glucides && S.glucides.length ? 'Tes glucides' : 'Par ingrédient') + '</h2>' + LG.map(function (id) {
+    var x = ing(id);
     return '<div class="elem"><span class="e">' + x.e + '</span><b>' + x.nom + '</b>' + pill(NOTE_ING[x.n]) + '<p>' + x.pourquoi + '</p></div>';
   }).join('') + '</section>';
 
@@ -1069,8 +1453,8 @@ function rendreResultat(A) {
   h += '<section class="res-section"><h2>Nos conseils</h2><ol class="conseils">' + conseils(A).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol></section>';
 
   h += '<div class="fin"><h2>Made For Me</h2><p>Natty calcule ces apports pour toi, séance par séance, et les cuisine. Tes plats arrivent dosés sur ta préparation.</p>'
-    + '<div class="liens"><a class="btn-noir" href="plan.html">Recevoir mon plan de la semaine</a><a class="btn-noir" href="https://www.natty-nutrition.com/#made">Découvrir Made For Me</a><button type="button" class="lien-gris" id="recommencer">Refaire le test</button></div>'
-    + '<p class="mention">Estimation indicative, sans valeur médicale. Les repas sont comptés en portions types et les besoins calculés avec la formule de Mifflin-St Jeor, les dépenses de tes séances (équivalents métaboliques) et les repères de l’ACSM et de l’ISSN pour les sportifs. Le temps probable part du temps d’un finisseur médian de l’épreuve, corrigé par ton volume, ton intensité, la spécificité de tes séances, ton âge, ton gabarit et ton alimentation. Rien n’est envoyé : tes réponses restent sur cet appareil.</p></div>';
+    + '<div class="liens">' + (SUITE ? '<a class="btn-noir" href="' + esc(SUITE) + '">Continuer ma commande</a>' : '') + '<a class="btn-noir" href="plan.html">Recevoir mon plan de la semaine</a><a class="btn-noir" href="https://www.natty-nutrition.com/#made">Découvrir Made For Me</a><button type="button" class="lien-gris" id="recommencer">Refaire le test</button></div>'
+    + '<p class="mention">Estimation indicative, sans valeur médicale. Les repas sont comptés en portions types et les besoins calculés avec la formule de Mifflin-St Jeor, les dépenses de tes séances (équivalents métaboliques) et les repères de l’ACSM et de l’ISSN pour les sportifs. Le temps probable part du temps d’un finisseur médian de l’épreuve, corrigé par ton volume, ton intensité, la spécificité de tes séances, ton âge, ton gabarit et ton alimentation. ' + (window.Natty && Natty.estConnecte && Natty.estConnecte() ? 'Tes réponses sont enregistrées dans ton compte.' : 'Sans compte, tes réponses restent sur cet appareil.') + '</p></div>';
   return h;
 }
 function titreRes(t) { return '<div class="grand" data-c style="--c:1">' + t + '</div>'; }
@@ -1098,11 +1482,12 @@ function conseils(A) {
   var mauvais = REPAS.filter(function (m) { return m.q != null && m.q < 35; }).map(function (m) { return m.id; });
   var nbM = 0; A.JRS.forEach(function (j) { SLOTS.forEach(function (sl) { if (mauvais.indexOf(j.r[sl[0]]) >= 0) nbM++; }); });
   if (nbM >= 3) L.push({ p: 5, t: nbM + ' repas par semaine sont très transformés (fast-food, viennoiseries, plats préparés). Remplacer la moitié d’entre eux suffit à remonter ta note de qualité.' });
-  var ingM = S.ingredients.map(function (id) { return INGREDIENTS.filter(function (i) { return i.id === id; })[0]; }).filter(function (x) { return x.n === 'ma'; });
+  var ingM = listeGlucides().map(ing).filter(function (x) { return x.n === 'ma'; });
   if (ingM.length) L.push({ p: 4, t: 'Côté ingrédients, ' + ingM.map(function (x) { return x.nom.toLowerCase(); }).join(', ') + ' : ' + ingM[0].pourquoi.charAt(0).toLowerCase() + ingM[0].pourquoi.slice(1) + '. Garde-les pour l’exception.' });
   var sautes = A.JRS.reduce(function (a, j) { return a + j.sautes; }, 0);
+  if (!A.precis.ent) L.push({ p: 2, t: 'Détaille ton programme d’entraînement depuis ton compte : tes besoins seront calculés séance par séance, plus estimés.' });
   if (sautes >= 3) L.push({ p: 5, t: 'Tu sautes ' + sautes + ' repas par semaine. Chaque repas manqué, c’est une dose de protéines en moins pour reconstruire ce que tes séances ont cassé.' });
-  if (A.spec < .4 && comp() && comp().id !== 'aucune') L.push({ p: 3, t: 'Moins de ' + Math.round(A.spec * 100 + 1) + ' % de tes exercices sont spécifiques à ' + disc().nom + '. Pour ' + comp().nom + ', rapprocher tes séances des gestes de l’épreuve est le levier le plus direct.' });
+  if (A.SEA.length && A.spec < .4 && comp() && disc()) L.push({ p: 3, t: 'Moins de ' + Math.round(A.spec * 100 + 1) + ' % de tes exercices sont spécifiques à ' + disc().nom + '. Pour ' + comp().nom + ', rapprocher tes séances des gestes de l’épreuve est le levier le plus direct.' });
   if (!L.length) L.push({ p: 1, t: 'Ta préparation est cohérente : tes apports suivent ta charge. Le prochain gain viendra de la régularité, semaine après semaine.' });
   L.push({ p: 0, t: 'Avec Made For Me, tes plats sont dosés sur ces besoins : plus de glucides les jours de grosses séances, la bonne dose de protéines après chaque effort.' });
   return L.sort(function (a, b) { return b.p - a.p; }).slice(0, 6).map(function (x) { return x.t; });
@@ -1114,8 +1499,18 @@ function brancherResultat(el) {
 }
 
 /* ─── Démarrage : on reprend où l'on s'était arrêté ───────────── */
-var l0 = parcours();
-var depart = Math.min(S.pas || 0, l0.length - 1);
-if (l0[depart] === 'calcul') depart = Math.max(0, depart - 1);
-aller(depart, 1);
+function demarrer() {
+  var Q = new URLSearchParams(location.search), sec = Q.get('section');
+  var l0 = parcours();
+  var depart = Math.min(S.pas || 0, l0.length - 1);
+  if (sec && SECTIONS[sec] && l0.indexOf(SECTIONS[sec]) >= 0) depart = l0.indexOf(SECTIONS[sec]);
+  if (l0[depart] === 'calcul') depart = Math.max(0, depart - 1);
+  aller(depart, 1);
+}
+/* Le compte peut avoir une version plus récente des réponses : on
+   l'attend un instant (assets/prepa-compte.js), sans jamais bloquer. */
+if (window.NattyPrepaPret && window.NattyPrepaPret.then) {
+  var lance = false, go = function () { if (!lance) { lance = true; demarrer(); } };
+  window.NattyPrepaPret.then(go, go); setTimeout(go, 1500);
+} else demarrer();
 })();

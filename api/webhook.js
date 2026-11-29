@@ -254,12 +254,14 @@ export default async function handler(req) {
                         ? Number(ligne?.quantity) : NaN;
       const n = [parMeta, parQte].find(v => Number.isFinite(v) && v > 0);
       const formule = n ? n + '_repas' : (priceId === PRICE_4 ? '4_repas' : '3_repas');
+      /* Made For Me se lit dans la métadonnée posée par api/checkout.js. */
+      const mfm = (sub.metadata?.formule || session.metadata?.formule) === 'madeforme';
 
       const aboRes = await supabase('abonnements', 'POST', {
         user_id: userId,
         stripe_customer_id: session.customer,
         stripe_subscription_id: session.subscription,
-        formule,
+        formule: mfm ? 'madeforme_' + formule : formule,
         statut: 'actif',
         date_debut: new Date().toISOString(),
       });

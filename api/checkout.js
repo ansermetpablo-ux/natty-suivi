@@ -151,7 +151,13 @@ export default async function handler(req, res) {
       && /^https:\/\/(www\.)?natty-nutrition\.com\/[\w\/-]*$/.test(body.retour) ? body.retour : '';
     livraison.retour = retourSite;
     // La page de l'app d'où part la commande : un paiement annulé y revient.
-    livraison.depuis = body.depuis === 'carte' ? 'carte' : 'offre';
+    livraison.depuis = ['carte', 'madeforme'].indexOf(body.depuis) >= 0 ? body.depuis : 'offre';
+    /* Made For Me (29/11/2026) : 10 € le plat, abonnement seulement. Le
+       montant est fixé ICI, jamais pris du client ; il réutilise le produit
+       de l'abonnement au plat (STRIPE_PRICE_ABO) via `price_data`.
+       🔄 Aucun prix Stripe à 10 € n'existe : en créer un et le poser en
+       STRIPE_PRICE_MFM rendrait le libellé propre sur le reçu. */
+    const madeForMe = body.formule === 'madeforme';
     const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
 
     // ⚠️ Ne jamais journaliser le body : offre.html y met l'adresse de
@@ -206,7 +212,7 @@ export default async function handler(req, res) {
        10 000 plats et créerait une session de paiement à cinq chiffres ;
        sans plancher, une quantité nulle ou négative fait échouer Stripe avec
        un message que personne ne saura lire. */
-    const aLUnite = mode === 'unite';
+    const aLUnite = mode === 'unite' && !madeForMe;
     if (aLUnite) {
       const PRIX_UNITE = process.env.STRIPE_PRICE_UNITE;
       if (!PRIX_UNITE) {
@@ -270,12 +276,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Entre ' + SEMAINES_MIN + ' et ' + SEMAINES_MAX + ' semaines' });
     }
 
+    if (madeForMe && !PRIX_ABO && !process.env.STRIPE_PRICE_MFM) {
+      return res.status(503).json({ error: 'Made For Me n’est pas encore ouvert au paiement' });
+    }
     return await creerSession({
       res, STRIPE_SECRET_KEY, token, userId, plateforme, livraison,
-      priceId: PRIX_ABO || LEGACY[n],
+      formule: madeForMe ? 'madeforme' : 'classique',
+      prixUnitaire: madeForMe && !process.env.STRIPE_PRICE_MFM ? 1000 : null,
+      priceId: madeForMe ? (process.env.STRIPE_PRICE_MFM || PRIX_ABO) : (PRIX_ABO || LEGACY[n]),
       /* La quantité Stripe = plats × semaines (chemin au plat), ou semaines
          (chemin historique, où le prix porte déjà les 3 ou 4 repas). */
-      quantite: (PRIX_ABO ? n : 1) * semaines,
+      quantite: (PRIX_ABO || madeForMe ? n : 1) * semaines,
       stripeMode: 'subscription', repas: n, semaines
     });
 
@@ -293,7 +304,7 @@ export default async function handler(req, res) {
    justement coûté le piège de la WebView (§8). */
 async function creerSession(o) {
   const { res, STRIPE_SECRET_KEY, token, userId, plateforme,
-          priceId, quantite, stripeMode, repas, livraison, semaines } = o;
+          priceId, quantite, stripeMode, repas, livraison, semaines, prixUnitaire, formule } = o;
   const origin = 'https://natty-suivi.vercel.app';
   const unique = stripeMode === 'payment';
 
@@ -319,11 +330,11 @@ async function creerSession(o) {
        : statut === 'ok'
          ? origin + '/mes-commandes.html?nouvelle=1&type=' + (unique ? 'unite' : 'abonnement')
          /* Une commande partie de la carte (carte.html) y revient, panier gardé. */
-         : origin + '/' + (livraison && livraison.depuis === 'carte' ? 'carte' : 'offre') + '.html?statut=' + statut + (token ? '&token=' + encodeURIComponent(token) : ''));
+         : origin + '/' + (livraison && livraison.depuis === 'madeforme' ? 'carte.html?formule=madeforme&statut=' : livraison && livraison.depuis === 'carte' ? 'carte.html?statut=' : 'offre.html?statut=') + statut + (token ? '&token=' + encodeURIComponent(token) : ''));
 
   const params = new URLSearchParams();
   params.append('mode', stripeMode);
-  if (!unique && semaines && semaines > 1) {
+  if (!unique && ((semaines && semaines > 1) || prixUnitaire)) {
     /* ⚠️ UN PRIX RÉCURRENT PORTE SON INTERVALLE : le prix au plat est
        HEBDOMADAIRE. Pour renouveler toutes les N semaines, on recompose un prix
        à la volée (`price_data`) avec le MÊME produit et le MÊME montant unitaire
@@ -336,9 +347,9 @@ async function creerSession(o) {
     }
     params.append('line_items[0][price_data][currency]', pr.currency || 'eur');
     params.append('line_items[0][price_data][product]', typeof pr.product === 'string' ? pr.product : pr.product.id);
-    params.append('line_items[0][price_data][unit_amount]', String(pr.unit_amount));
+    params.append('line_items[0][price_data][unit_amount]', String(prixUnitaire || pr.unit_amount));
     params.append('line_items[0][price_data][recurring][interval]', 'week');
-    params.append('line_items[0][price_data][recurring][interval_count]', String(semaines));
+    params.append('line_items[0][price_data][recurring][interval_count]', String(semaines || 1));
   } else {
     params.append('line_items[0][price]', priceId);
   }
@@ -356,6 +367,8 @@ async function creerSession(o) {
      Le lire dans la quantité de la ligne serait possible mais fragile : elle
      vaut 1 sur le chemin historique, où c'est le prix qui porte le nombre. */
   if (repas) params.append('metadata[repas]', String(repas));
+  if (formule) params.append('metadata[formule]', formule);
+  if (formule && !unique) params.append('subscription_data[metadata][formule]', formule);
   // Jour, adresse et plats : lus par le webhook pour créer le bon de commande.
   // Sur un abonnement ils vont AUSSI sur la souscription, parce que c'est elle
   // que `invoice.paid` porte à chaque semaine suivante — la session, elle, ne

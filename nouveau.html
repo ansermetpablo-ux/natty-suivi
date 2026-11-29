@@ -54,7 +54,7 @@
       <a href="#objectif">Votre objectif</a>
       <a href="entreprises.html">Entreprises</a>
       <a href="https://natty-suivi.vercel.app/login.html">Mon suivi</a>
-      <a href="https://natty-suivi.vercel.app/mes-commandes.html">Me connecter</a>
+      <a id="lienCompte" href="https://natty-suivi.vercel.app/compte.html">Me connecter</a>
     </nav>
     <a class="btn primary sm brille" href="https://natty-suivi.vercel.app/offre.html">Commander</a>
   </div>
@@ -150,7 +150,7 @@
             </div>
             <span class="metal-reflet" aria-hidden="true"></span>
           </article>
-          <a class="btn ac-cta brille" href="https://natty-suivi.vercel.app/offre.html">Plan<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+          <a class="btn ac-cta brille" href="https://natty-suivi.vercel.app/madeforme.html">Plan<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
         </div>
       </div>
     </div>
@@ -453,6 +453,25 @@ var FIN = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)
       c.classList.remove('survol');
     });
   });
+})();
+</script>
+<script>
+/* « Me connecter » devient « Mon profil » une fois connecté (29/11/2026).
+   Le site Wix ne peut pas lire la session de Vercel : les pages du compte
+   renvoient ici avec #natty-connecte=<prénom> (ou #natty-deconnecte), un
+   indice d'AFFICHAGE gardé sur le site. La vraie session est vérifiée par
+   compte.html, qui renvoie se connecter si elle manque. */
+(function () {
+  var a = document.getElementById('lienCompte'); if (!a) return;
+  var p = null;
+  try {
+    var h = location.hash || '', m = h.match(/natty-connecte=([^&]*)/);
+    if (m) localStorage.setItem('natty-connecte', decodeURIComponent(m[1]) || '1');
+    if (/natty-deconnecte/.test(h)) localStorage.removeItem('natty-connecte');
+    if (m || /natty-deconnecte/.test(h)) history.replaceState(null, '', location.pathname + location.search);
+    p = localStorage.getItem('natty-connecte') || (localStorage.getItem('natty_session') ? '1' : null);
+  } catch (e) {}
+  if (p) a.textContent = 'Mon profil';
 })();
 </script>
 </body>

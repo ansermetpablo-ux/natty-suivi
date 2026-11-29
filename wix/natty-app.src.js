@@ -139,6 +139,13 @@
       mesurer();
       if (window.ResizeObserver && nav) new ResizeObserver(mesurer).observe(nav);
 
+      /* « Me connecter » → « Mon profil » : même indice que l'accueil
+         (#natty-connecte, posé par les pages du compte). */
+      try {
+        var lc = racine.getElementById('lienCompte');
+        if (lc && localStorage.getItem('natty-connecte')) lc.textContent = 'Mon profil';
+      } catch (e) {}
+
       // Le bouton de thème du menu : même mémoire que le site.
       try { var s = localStorage.getItem('natty-theme'); if (s) this.setAttribute('data-theme', s); } catch (e) {}
       var b = racine.getElementById('themeBtn');

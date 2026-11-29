@@ -363,6 +363,16 @@ input[type=range]::-moz-range-thumb{ width: 28px; height: 28px; border: 0; borde
 .btn-noir{ display: inline-flex; align-items: center; justify-content: center; height: 54px; padding: 0 30px; border-radius: 999px; background: var(--ink); color: var(--on-ink); text-decoration: none; font-weight: 500; }
 .lien-gris{ color: var(--muted); font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; }
 .mention{ margin-top: 60px; font-size: .74rem; color: var(--muted); line-height: 1.6; }
+/* Ce que l'analyse ne sait pas (programme ou repas non décrits). */
+.precis{ margin: 34px auto 0; max-width: 46ch; text-align: left; border: 1px solid var(--faded-2); border-radius: 20px; padding: 18px 20px; }
+.precis b{ font-weight: 500; }
+.precis p{ margin: 6px 0 12px; font-size: .86rem; color: var(--muted); line-height: 1.5; }
+.precis a{ font-size: .86rem; color: var(--ink); text-underline-offset: 4px; }
+/* L'analyse photo de l'app, en une image. */
+.intro-scan{ width: 120px; height: 120px; margin-bottom: 30px; }
+.intro-scan svg{ width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
+.intro-scan .sc{ stroke-width: 2; animation: scan 2.4s var(--ease) infinite alternate; }
+@keyframes scan{ from{ transform: translateY(-34px); } to{ transform: translateY(34px); } }
 
 @media (min-width: 900px){
   .scene{ padding-inline: 40px; }
@@ -385,6 +395,8 @@ input[type=range]::-moz-range-thumb{ width: 28px; height: 28px; border: 0; borde
   <main class="scene-zone" id="zone" aria-live="polite"></main>
   <div class="action"><button class="cta" id="cta" type="button"><span id="ctaTxt">Continuer</span></button></div>
 </div>
+<script src="assets/core.js"></script>
+<script src="assets/prepa-compte.js"></script>
 <script src="assets/preparation.js"></script>
 </body>
 </html>

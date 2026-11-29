@@ -9,20 +9,25 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/natty-favicon-32.png">
 <!--
   ════════════════════════════════════════════════════════════════
-  Natty — la commande « Classique », à la carte (28/11/2026).
+  Natty — les deux chemins de commande (refonte du 29/11/2026).
 
-  Cinq étapes, une à l'écran : la carte (4 plats au moins) · vos
-  besoins (profil, dépense, objectif, durée — les formules de l'app,
-  lues dans assets/core.js, jamais recopiées) · le nombre de semaines ·
-  la livraison (adresse obligatoire, Île-de-France seulement, date à
-  J+7 au plus tôt) · le récapitulatif et le paiement.
+  UN fichier, deux formules :
+    · Classique (carte.html) : besoins · formule (juste tester à 10,50 €,
+      ou abonnement à 9 € avec sa récurrence) · la carte · livraison · récap ;
+    · Made For Me (carte.html?formule=madeforme, ou madeforme.html) :
+      besoins · récurrence (10 € le plat) · la carte · le nutritionniste ·
+      livraison · récap.
 
-  Le paiement passe par /api/checkout en mode « abonnement » (9 € le
-  plat, la quantité × le nombre de semaines). Le webhook crée le bon de
-  commande que lit le CRM, et Stripe ramène sur mes-commandes.html.
-  Le profil saisi à l'étape 2 est écrit dans `onboarding` au moment de
-  payer : c'est là que la production lit la cible de chaque portion
-  (45 % du besoin du jour, cibleClient d'admin-production.js).
+  ⚠️ LA PORTE : on ne commande qu'avec un compte ET le profil et l'objectif
+  remplis (le questionnaire, preparation.html). Sinon l'écran le dit et y
+  envoie, avec `suite=` pour revenir ici.
+  ⚠️ LES BESOINS NE SONT PAS RECALCULÉS : ils sont lus dans l'analyse du
+  questionnaire (NattyPrepa.analyser), la même que le test et le plan.
+  Un plat = 45 % du besoin du jour (cibleClient, admin-production.js).
+  ⚠️ On ne paie pas sans adresse en Île-de-France, date à J+7 au plus tôt et
+  créneau — refait par api/checkout.js (400) et en base (bons_commande_j7).
+  Le paiement crée le bon (webhook → CRM), l'email de confirmation part
+  (api/_commande.js), et Stripe ramène sur mes-commandes.html.
   ════════════════════════════════════════════════════════════════
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +39,8 @@
   .ct-tete{ position: sticky; top: 0; z-index: 30; background: rgba(0,0,0,.82); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.07); }
   .ct-tete .wrap{ display: flex; align-items: center; gap: 18px; min-height: 64px; }
   .ct-tete .wordmark{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: .3em; font-size: 1rem; margin-right: auto; }
+  .ct-profil{ font-size: .82rem; color: var(--gris); text-decoration: underline; text-underline-offset: 4px; }
+  .ct-profil[hidden], .ct-barre[hidden], .ct-pas[hidden], .ct-porte[hidden]{ display: none; }
   .ct-pas{ display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
   .ct-pas li{ width: 26px; height: 3px; background: rgba(255,255,255,.16); transition: background .4s; }
   .ct-pas li.fait{ background: rgba(255,255,255,.55); }
@@ -144,86 +151,116 @@
   @media (max-width: 600px){ .ct-suite{ padding: 14px 20px; font-size: .82rem; } .ct-barre .wrap{ gap: 10px; } }
   .ct-toast{ position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--blanc); color: #0B0B0D; padding: 12px 20px; border-radius: 999px; font-size: .9rem; transition: .3s; z-index: 40; pointer-events: none; }
   .ct-toast.on{ opacity: 1; transform: translateX(-50%); }
+  /* ── La porte : connexion, puis profil et objectif ─────────── */
+  .ct-porte{ max-width: 620px; padding-top: 6vh; }
+  .ct-porte .ct-actions{ display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .ct-porte ol{ list-style: none; padding: 0; margin: 28px 0 0; }
+  .ct-porte li{ display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.08); color: var(--gris); }
+  .ct-porte li i{ width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.3); flex: none; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: .7rem; }
+  .ct-porte li.ok{ color: var(--blanc); }
+  .ct-porte li.ok i{ background: var(--blanc); color: #0B0B0D; border-color: var(--blanc); }
+
+  /* ── Les besoins, en cinématique ───────────────────────────── */
+  .bs-heros{ margin-top: clamp(30px, 5vw, 60px); }
+  .bs-heros small{ display: block; color: var(--gris); text-transform: uppercase; letter-spacing: .16em; font-size: .72rem; }
+  .bs-heros b{ display: block; font-family: var(--expo); font-stretch: 125%; font-weight: 900; font-size: clamp(4rem, 15vw, 9rem); line-height: .9; margin-top: 8px; }
+  .bs-heros span{ color: var(--gris); }
+  .bs-macros{ margin-top: 40px; display: grid; gap: 22px; max-width: 760px; }
+  .bs-m{ opacity: 0; transform: translateY(14px); transition: opacity .7s, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .bs-m.on, .ct.fini .bs-m{ opacity: 1; transform: none; }
+  .bs-m .l{ display: flex; justify-content: space-between; font-size: .92rem; }
+  .bs-m .l em{ font-style: normal; color: var(--gris); }
+  .bs-m .p{ height: 4px; background: rgba(255,255,255,.1); margin-top: 10px; overflow: hidden; }
+  .bs-m .p i{ display: block; height: 100%; width: 0; background: var(--blanc); transition: width 1.4s cubic-bezier(.2,.7,.2,1); }
+  .bs-plat{ margin-top: 44px; max-width: 760px; border: 1px solid rgba(255,255,255,.12); padding: 22px; background: linear-gradient(162deg, #121215, #000 60%); opacity: 0; transition: opacity .8s; }
+  .bs-plat.on, .ct.fini .bs-plat{ opacity: 1; }
+  .bs-plat .ct-besoin-l div b{ font-size: clamp(1.4rem, 3vw, 2rem); }
+  .bs-plat p{ margin-top: 14px; color: var(--gris); font-size: .85rem; line-height: 1.5; }
+  .bs-plat a{ color: var(--blanc); }
+
+  /* ── La formule ─────────────────────────────────────────────── */
+  .fo-choix{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-top: 36px; max-width: 820px; }
+  .fo{ text-align: left; color: var(--blanc); border: 1px solid rgba(255,255,255,.14); background: #0A0A0C; padding: 24px; }
+  .fo b{ display: block; font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: 1.15rem; }
+  .fo em{ display: block; font-style: normal; font-family: var(--expo); font-stretch: 125%; font-weight: 800; font-size: 2.2rem; margin-top: 14px; }
+  .fo span{ display: block; color: var(--gris); font-size: .85rem; margin-top: 8px; line-height: 1.45; }
+  .fo[aria-pressed="true"]{ background: var(--blanc); color: #0B0B0D; border-color: var(--blanc); }
+  .fo[aria-pressed="true"] span{ color: #55555E; }
+  .fo-rec[hidden]{ display: none; }
+
+  /* ── Les nutritionnistes, en plaques de métal ─────────────── */
+  .nu-grille{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 18px; margin-top: 36px; }
+  .nu{ position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; min-height: 330px; padding: 26px 22px; text-align: left; color: var(--blanc);
+    background: linear-gradient(162deg, #2A2A2F 0%, #111114 30%, #000 55%, #18181B 80%, #303036 100%); display: flex; flex-direction: column; }
+  .nu::before{ content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; z-index: 3; pointer-events: none;
+    background: linear-gradient(140deg, rgba(255,255,255,.7), rgba(255,255,255,.08) 30%, rgba(255,255,255,.06) 62%, rgba(255,255,255,.45));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .nu::after{ content: ''; position: absolute; inset: -40%; z-index: -1; background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.09) 50%, transparent 58%); transform: translateX(var(--sx, -30%)); transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+  .nu:hover::after, .nu[aria-pressed="true"]::after{ --sx: 30%; }
+  .nu .ini{ width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--expo); font-stretch: 125%; font-weight: 800; font-size: 1.3rem;
+    background: linear-gradient(145deg, #F4F4F7, #8C8C94); color: #0B0B0D; }
+  .nu h3{ margin-top: 22px; font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; font-size: 1.15rem; line-height: 1.05; }
+  .nu .sp{ margin-top: 8px; color: var(--blanc); font-size: .86rem; }
+  .nu p{ margin-top: 12px; color: var(--gris); font-size: .84rem; line-height: 1.5; font-weight: 300; }
+  .nu .reco{ margin-top: auto; padding-top: 16px; font-size: .7rem; text-transform: uppercase; letter-spacing: .14em; color: var(--blanc); }
+  .nu[aria-pressed="true"]::before{ background: linear-gradient(140deg, #fff, rgba(255,255,255,.5) 40%, #fff); }
+  .nu[aria-pressed="true"] .reco::before{ content: '✓ '; }
+
+  /* ── Le récap, qui se compose ligne à ligne ─────────────────── */
+  .ct-recap div{ opacity: 0; transform: translateX(-10px); transition: opacity .5s, transform .5s cubic-bezier(.2,.7,.2,1); }
+  .ct-recap div.on, .ct.fini .ct-recap div{ opacity: 1; transform: none; }
+  .rc-manque{ margin-top: 20px; color: #FF6A60; font-size: .9rem; }
+  .rc-manque[hidden]{ display: none; }
+  .rc-manque button{ color: var(--blanc); text-decoration: underline; text-underline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce){ .bs-m, .bs-plat, .ct-recap div{ opacity: 1; transform: none; transition: none; } }
 </style>
 </head>
 <body>
 <header class="ct-tete">
   <div class="wrap">
     <a class="wordmark" href="https://www.natty-nutrition.com/">NATTY</a>
-    <ol class="ct-pas" id="pas" aria-label="Étapes"><li></li><li></li><li></li><li></li><li></li></ol>
+    <a class="ct-profil" href="compte.html" id="lienProfil" hidden>Mon profil</a>
+    <ol class="ct-pas" id="pas" aria-label="Étapes"></ol>
   </div>
 </header>
 
-<main class="ct">
+<main class="ct" id="main">
   <div class="wrap">
 
-    <section class="ct-etape" id="e1">
+    <section class="ct-porte" id="porte" hidden></section>
+
+    <section class="ct-etape" id="e-besoins" hidden>
+      <h1 class="ct-titre">Vos besoins</h1>
+      <p class="ct-sous" id="bsSous">Calculés depuis votre profil et votre objectif.</p>
+      <div class="bs-heros"><small>Chaque jour</small><b class="num" id="bsKcal">0</b><span>kcal pour votre objectif</span></div>
+      <div class="bs-macros" id="bsMacros"></div>
+      <div class="bs-plat" id="bsPlat"></div>
+    </section>
+
+    <section class="ct-etape" id="e-formule" hidden>
+      <h1 class="ct-titre" id="foTitre">Votre formule</h1>
+      <p class="ct-sous" id="foSous"></p>
+      <div class="fo-choix" id="foChoix"></div>
+      <div class="ct-bloc fo-rec" id="foRec">
+        <span class="ct-lab">Récurrence</span>
+        <div class="ct-pills" id="recurrence"></div>
+        <p class="ct-somme" id="recSomme"></p>
+      </div>
+    </section>
+
+    <section class="ct-etape" id="e-carte" hidden>
       <h1 class="ct-titre">La carte</h1>
-      <p class="ct-sous">Choisissez au moins quatre plats pour votre semaine. Chacun sera dosé sur vos besoins.</p>
+      <p class="ct-sous" id="carteSous"></p>
       <div class="ct-grille" id="grille"></div>
     </section>
 
-    <section class="ct-etape" id="e2" hidden>
-      <h1 class="ct-titre">Vos besoins</h1>
-      <p class="ct-sous">Les mêmes calculs que dans l'application : votre profil, votre dépense, votre objectif et sa durée. Ils fixent la portion de chaque plat.</p>
-
-      <div class="ct-bloc">
-        <span class="ct-lab">Profil</span>
-        <div class="ct-pills" data-champ="sexe">
-          <button type="button" data-v="homme">Homme</button>
-          <button type="button" data-v="femme">Femme</button>
-        </div>
-        <div class="ct-champs" style="margin-top:12px">
-          <label class="ct-champ"><span>Âge</span><input id="age" type="number" inputmode="numeric" min="14" max="99" placeholder="30"></label>
-          <label class="ct-champ"><span>Taille (cm)</span><input id="taille" type="number" inputmode="numeric" min="120" max="230" placeholder="178"></label>
-          <label class="ct-champ"><span>Poids (kg)</span><input id="poids" type="number" inputmode="decimal" min="35" max="250" step="0.5" placeholder="75"></label>
-        </div>
-      </div>
-
-      <div class="ct-bloc">
-        <span class="ct-lab">Votre dépense</span>
-        <div class="ct-pills" data-champ="activite">
-          <button type="button" data-v="sedentaire">Sédentaire<small>bureau, peu de marche</small></button>
-          <button type="button" data-v="leger">Peu actif<small>1 à 3 séances par semaine</small></button>
-          <button type="button" data-v="modere">Actif<small>3 à 5 séances par semaine</small></button>
-          <button type="button" data-v="actif">Très actif<small>6 séances ou métier physique</small></button>
-        </div>
-      </div>
-
-      <div class="ct-bloc">
-        <span class="ct-lab">Objectif</span>
-        <div class="ct-pills" data-champ="but">
-          <button type="button" data-v="perdre">Perdre du poids</button>
-          <button type="button" data-v="maintenir">Maintenir</button>
-          <button type="button" data-v="prendre">Prendre de la masse</button>
-        </div>
-        <div class="ct-champs deux" id="champsObjectif" style="margin-top:12px">
-          <label class="ct-champ"><span>Combien de kilos</span><input id="kg" type="number" inputmode="decimal" min="1" max="40" step="0.5" placeholder="4"></label>
-          <label class="ct-champ"><span>En combien de semaines</span><input id="semObj" type="number" inputmode="numeric" min="2" max="52" placeholder="auto"></label>
-        </div>
-      </div>
-
-      <div class="ct-besoin" id="besoin" hidden></div>
+    <section class="ct-etape" id="e-nutri" hidden>
+      <h1 class="ct-titre">Votre nutritionniste</h1>
+      <p class="ct-sous">Il ajuste vos portions chaque semaine et répond à vos messages dans l'application.</p>
+      <div class="nu-grille" id="nutris"></div>
     </section>
 
-    <section class="ct-etape" id="e3" hidden>
-      <h1 class="ct-titre">Combien de semaines</h1>
-      <p class="ct-sous">Vos plats sont livrés chaque semaine pendant la durée choisie, puis la formule se renouvelle. Résiliable à tout moment.</p>
-      <div class="ct-semaines">
-        <button type="button" id="semMoins" aria-label="Une semaine de moins">−</button>
-        <div class="ct-sem-n"><b class="num" id="semN">2</b><span id="semLab">semaines</span></div>
-        <button type="button" id="semPlus" aria-label="Une semaine de plus">+</button>
-      </div>
-      <div class="ct-pills" id="semRapides" style="margin-top:28px">
-        <button type="button" data-n="1">1 semaine</button>
-        <button type="button" data-n="2">2 semaines</button>
-        <button type="button" data-n="4">1 mois</button>
-        <button type="button" data-n="8">2 mois</button>
-      </div>
-      <p class="ct-somme" id="semSomme"></p>
-    </section>
-
-    <section class="ct-etape" id="e4" hidden>
+    <section class="ct-etape" id="e-livraison" hidden>
       <h1 class="ct-titre">La livraison</h1>
       <p class="ct-sous">Nous livrons à Paris et en Île-de-France, au plus tôt sept jours après votre commande.</p>
       <div class="ct-bloc">
@@ -246,20 +283,16 @@
       </div>
     </section>
 
-    <section class="ct-etape" id="e5" hidden>
+    <section class="ct-etape" id="e-recap" hidden>
       <h1 class="ct-titre">Récapitulatif</h1>
       <div class="ct-recap" id="recap"></div>
-      <div class="ct-compte" id="compte" hidden>
-        <p>Un compte est nécessaire pour suivre votre commande dans « Mes commandes » et retrouver vos quantités dans l'application.</p>
-        <a class="btn primary sm" id="lienInscription" href="login.html?inscription=1">Créer mon compte</a>
-        <a class="btn ghost sm" id="lienConnexion" href="login.html">J'ai déjà un compte</a>
-      </div>
+      <p class="rc-manque" id="manque" hidden></p>
       <label class="ct-cgv"><input type="checkbox" id="cgv"><span>J'accepte les <a href="cgv.html" target="_blank" rel="noopener">conditions générales de vente</a>.</span></label>
     </section>
   </div>
 </main>
 
-<div class="ct-barre">
+<div class="ct-barre" id="barre">
   <div class="wrap">
     <button class="ct-retour" id="btnRetour" type="button" aria-label="Étape précédente" hidden>‹</button>
     <span class="ct-msg" id="msg"></span>
@@ -268,25 +301,33 @@
 </div>
 <div class="ct-toast" id="toast" role="status"></div>
 
+<script>window.NATTY_PREPA_SANS_SCENE = true;</script>
 <script src="/data/plats.js"></script>
 <script src="/assets/core.js"></script>
+<script src="/assets/prepa-compte.js"></script>
+<script src="/assets/preparation.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var CAT = window.NATTY_CATALOGUE || { plats: [], prix: { abonnement: 9 } };
+  var Q = new URLSearchParams(location.search);
+  /* Un seul fichier, deux formules : Classique (défaut) et Made For Me. */
+  var MFM = Q.get('formule') === 'madeforme';
+  var ICI = MFM ? 'carte.html?formule=madeforme' : 'carte.html';
+  var CAT = window.NATTY_CATALOGUE || { plats: [], prix: {} };
   var PLATS = (CAT.plats || []).filter(function (p) { return p.coherent !== false; });
-  var PRIX = (CAT.prix && CAT.prix.abonnement) || 9;
-  /* 4 plats au moins (décision du 28/11/2026). 10 au plus : c'est la borne
-     du serveur pour une semaine d'abonnement (REPAS_MAX, api/checkout.js). */
-  var MIN = 4, MAX = 10, SEM_MIN = 1, SEM_MAX = 12;
+  /* Les prix : 9 € l'abonnement, 10,50 € à l'unité, 10 € Made For Me. Le
+     serveur (api/checkout.js) refait le compte : ceux-ci ne servent qu'à
+     l'affichage. */
+  var PRIX = { abonnement: (CAT.prix && CAT.prix.abonnement) || 9, unite: (CAT.prix && CAT.prix.unite) || 10.5, mfm: 10 };
+  var LIM = { abonnement: [4, 10], unite: [4, 20] };   // api/checkout.js : REPAS_MAX 10, UNITE 4 à 20
   var CP_IDF = /^(75|77|78|91|92|93|94|95)\d{3}$/;
   var CRENEAUX = ['11h30 – 13h30', '12h – 14h', '18h – 20h', '19h – 21h'];
-  /* Les coefficients d'activité de l'app (onboarding.html, suivi.html). */
-  var ACT = { sedentaire: 1.2, leger: 1.375, modere: 1.55, actif: 1.725 };
-  var CLE = 'natty_carte';
-  var etat = { etape: 1, plats: {}, sexe: '', age: '', taille: '', poids: '', activite: '', but: '', kg: '', semObj: '',
-               semaines: 2, rue: '', complement: '', cp: '', ville: '', date: '', creneau: '' };
+  var RECURRENCES = [[1, 'Chaque semaine', 'réglé chaque semaine'], [2, 'Toutes les 2 semaines', 'réglé toutes les 2 semaines'], [4, 'Tous les mois', 'réglé toutes les 4 semaines']];
+  var ETAPES = MFM ? ['besoins', 'formule', 'carte', 'nutri', 'livraison', 'recap'] : ['besoins', 'formule', 'carte', 'livraison', 'recap'];
+  var CLE = MFM ? 'natty_mfm' : 'natty_carte';
+  var etat = { i: 0, mode: MFM ? 'abonnement' : '', semaines: 1, plats: {}, nutri: '', rue: '', complement: '', cp: '', ville: '', date: '', creneau: '' };
+  var P = window.NattyPrepa, NUTRIS = null;
 
   function sauver() { try { sessionStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {} }
   function lire() { try { var s = JSON.parse(sessionStorage.getItem(CLE) || 'null'); if (s) etat = Object.assign(etat, s); } catch (e) {} }
@@ -294,17 +335,103 @@
   function nb(n) { return Math.round(n).toLocaleString('fr-FR'); }
   function nbPlats() { var t = 0; for (var k in etat.plats) t += etat.plats[k]; return t; }
   function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2800); }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function prixPlat() { return MFM ? PRIX.mfm : etat.mode === 'unite' ? PRIX.unite : PRIX.abonnement; }
+  function lim() { return LIM[etat.mode === 'unite' ? 'unite' : 'abonnement']; }
+  function semainesFact() { return etat.mode === 'unite' ? 1 : etat.semaines; }
+  function total() { return nbPlats() * semainesFact() * prixPlat(); }
+  function etape() { return ETAPES[etat.i]; }
 
-  /* ── 1. La carte ───────────────────────────────────────────── */
+  /* ── La porte ──────────────────────────────────────────────────
+     On ne commande qu'avec un compte ET le profil et l'objectif remplis :
+     les portions se calculent dessus, et le bon de commande en dépend. */
+  function porte() {
+    var connecte = Natty.estConnecte(), E = P.sections();
+    if (connecte && E.profil && E.objectif) return false;
+    var suite = encodeURIComponent(ICI);
+    var h = '<h1 class="ct-titre">' + (connecte ? 'Encore une étape' : 'Connectez-vous') + '</h1>'
+      + '<p class="ct-sous">' + (connecte ? 'Vos plats sont dosés sur votre profil et votre objectif : remplissez-les, et votre commande reprend ici.' : 'Un compte garde vos besoins, vos commandes et votre suivi. Créez-le ou connectez-vous, et votre commande reprend ici.') + '</p>'
+      + '<ol><li class="' + (connecte ? 'ok' : '') + '"><i>✓</i>Mon compte</li><li class="' + (E.profil ? 'ok' : '') + '"><i>✓</i>Mon profil</li><li class="' + (E.objectif ? 'ok' : '') + '"><i>✓</i>Mon objectif</li></ol>'
+      + '<div class="ct-actions">'
+      + (connecte
+        ? '<a class="btn primary" href="preparation.html?section=' + (E.profil ? 'objectif' : 'profil') + '&suite=' + suite + '">Remplir mon profil</a>'
+        : '<a class="btn primary" href="login.html?inscription=1&suite=' + suite + '">Créer mon compte</a><a class="btn ghost" href="login.html?suite=' + suite + '">J\'ai déjà un compte</a>')
+      + '</div>';
+    $('porte').innerHTML = h; $('porte').hidden = false; $('barre').hidden = true; $('pas').hidden = true;
+    return true;
+  }
+
+  /* ── 1. Les besoins : lus dans le questionnaire, jamais recalculés ── */
+  function besoins() {
+    var A = P.analyser(), S = P.etat();
+    var kcal = A.JRS.reduce(function (a, j) { return a + j.besoin; }, 0) / 7;
+    var glu = A.JRS.reduce(function (a, j) { return a + j.gluCible; }, 0) / 7 * S.poids;
+    var pro = S.poids * (A.protCible[0] + A.protCible[1]) / 2;
+    var lip = Math.max(.8 * S.poids, (kcal - 4 * pro - 4 * glu) / 9);
+    glu = Math.max(0, (kcal - 4 * pro - 9 * lip) / 4);
+    /* Un plat = 45 % du besoin du jour : la règle de la production
+       (cibleClient, assets/admin-production.js). */
+    return { kcal: kcal, p: pro, g: glu, l: lip, plat: { k: Math.round(kcal * .45 / 10) * 10, p: Math.round(pro * .45), g: Math.round(glu * .45), l: Math.round(lip * .45) }, A: A, S: S };
+  }
+  function compter(el, v) {
+    var t0 = 0, d = 1600, fini = false;
+    function pas(t) { if (fini) return; if (!t0) t0 = t; var x = Math.min(1, (t - t0) / d); el.textContent = nb(v * (1 - Math.pow(1 - x, 3))); if (x < 1) requestAnimationFrame(pas); }
+    requestAnimationFrame(pas);
+    /* Le filet : une page qui ne peint pas ne reçoit aucune image. */
+    setTimeout(function () { fini = true; el.textContent = nb(v); }, d + 120);
+  }
+  function peindreBesoins() {
+    var B = besoins(), S = B.S;
+    var obj = { seche: 'perdre du gras', descendre: 'descendre de catégorie', masse: 'prendre du muscle', monter: 'monter de catégorie' }[S.objectif];
+    $('bsSous').textContent = obj && S.poidsCible ? 'Pour ' + obj + ' — ' + String(S.poids).replace('.', ',') + ' → ' + S.poidsCible + ' kg en ' + S.duree + ' semaines.' : 'Calculés depuis votre profil, votre entraînement et votre objectif.';
+    compter($('bsKcal'), B.kcal);
+    var M = [['Protéines', B.p, 'p', S.poids * 2.4], ['Glucides', B.g, 'g', S.poids * 9], ['Lipides', B.l, 'l', S.poids * 1.6]];
+    $('bsMacros').innerHTML = M.map(function (m) {
+      return '<div class="bs-m"><div class="l"><span>' + m[0] + '</span><em><b class="num">' + Math.round(m[1]) + ' g</b> · ' + (m[1] / S.poids).toFixed(1).replace('.', ',') + ' g/kg</em></div><div class="p"><i data-w="' + Math.min(100, m[1] / m[3] * 100) + '"></i></div></div>';
+    }).join('');
+    $('bsPlat').innerHTML = '<div class="ct-besoin-l"><div><small>Chaque plat</small><b class="num">' + nb(B.plat.k) + '</b> kcal</div><div><small>Protéines</small><b class="num">' + B.plat.p + '</b> g</div><div><small>Glucides · lipides</small><b class="num">' + B.plat.g + ' · ' + B.plat.l + '</b> g</div></div>'
+      + '<p>Un plat couvre 45 % de votre journée. Ce sont des estimations tirées de votre questionnaire' + (B.A.precis.ent && B.A.precis.alim ? '' : ' — plus précises une fois votre programme et vos repas décrits') + '. <a href="preparation.html?section=objectif&suite=' + encodeURIComponent(ICI) + '">Modifier mes réponses</a></p>';
+    var els = [].slice.call(document.querySelectorAll('.bs-m')).concat([$('bsPlat')]);
+    els.forEach(function (el, i) {
+      setTimeout(function () { el.classList.add('on'); var b = el.querySelector('i[data-w]'); if (b) b.style.width = b.getAttribute('data-w') + '%'; }, 900 + i * 380);
+    });
+  }
+
+  /* ── 2. La formule ─────────────────────────────────────────── */
+  function peindreFormule() {
+    if (MFM) {
+      $('foTitre').textContent = 'Made For Me';
+      $('foSous').textContent = 'Vos plats, dosés gramme par gramme sur vos besoins, suivis par votre nutritionniste. ' + eur(PRIX.mfm) + ' le plat, en abonnement résiliable à tout moment.';
+      $('foChoix').innerHTML = '';
+    } else {
+      $('foSous').textContent = 'Essayez une fois, ou recevez vos plats chaque semaine.';
+      $('foChoix').innerHTML =
+        '<button type="button" class="fo" data-m="unite" aria-pressed="' + (etat.mode === 'unite') + '"><b>Juste tester</b><em>' + eur(PRIX.unite) + '</em><span>le plat · une seule livraison, de 4 à 20 plats, sans engagement</span></button>'
+        + '<button type="button" class="fo" data-m="abonnement" aria-pressed="' + (etat.mode === 'abonnement') + '"><b>Abonnement</b><em>' + eur(PRIX.abonnement) + '</em><span>le plat · livré chaque semaine, de 4 à 10 plats, résiliable à tout moment</span></button>';
+    }
+    $('foRec').hidden = etat.mode !== 'abonnement';
+    $('recurrence').innerHTML = RECURRENCES.map(function (r) { return '<button type="button" data-n="' + r[0] + '" aria-pressed="' + (etat.semaines === r[0]) + '">' + r[1] + '<small>' + r[2] + '</small></button>'; }).join('');
+    $('recSomme').innerHTML = 'Vos plats arrivent <b>chaque semaine</b>. ' + (etat.semaines > 1 ? 'Vous réglez <b>' + etat.semaines + ' semaines d’un coup</b>, puis la formule se renouvelle toutes les ' + etat.semaines + ' semaines.' : 'Vous réglez semaine après semaine.');
+  }
+  $('foChoix').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-m]'); if (!b) return;
+    etat.mode = b.getAttribute('data-m'); if (etat.mode === 'unite') etat.semaines = 1;
+    var L = lim(); var n = nbPlats(); if (n > L[1]) toast('Au plus ' + L[1] + ' plats : retirez-en ' + (n - L[1]) + ' à l’étape suivante');
+    sauver(); peindreFormule(); majBarre();
+  });
+  $('recurrence').addEventListener('click', function (e) { var b = e.target.closest('[data-n]'); if (!b) return; etat.semaines = +b.getAttribute('data-n'); sauver(); peindreFormule(); majBarre(); });
+
+  /* ── 3. La carte ───────────────────────────────────────────── */
   function dessinerCarte() {
+    var L = lim();
+    $('carteSous').textContent = 'Choisissez de ' + L[0] + ' à ' + L[1] + ' plats' + (etat.mode === 'unite' ? '.' : ' par semaine.') + ' Chacun sera dosé sur vos besoins.';
     $('grille').innerHTML = PLATS.map(function (p) {
       var n = etat.plats[p.id] || 0;
       return '<article class="pm' + (n ? ' pris' : '') + '">'
         + '<h3>' + esc(p.nom) + '</h3>'
         + '<img src="/' + esc(p.photo) + '" alt="' + esc(p.nom) + '" loading="lazy">'
         + '<p>' + esc(p.description || '') + '</p>'
-        + '<div class="pm-pied"><span class="tag"><span>' + eur(PRIX) + ' / repas</span></span>'
+        + '<div class="pm-pied"><span class="tag"><span>' + eur(prixPlat()) + ' / repas</span></span>'
         + '<div class="compteur"><button type="button" data-moins="' + p.id + '" aria-label="Retirer">−</button><b class="num">' + n + '</b>'
         + '<button type="button" data-plus="' + p.id + '" aria-label="Ajouter">+</button></div></div>'
         + '</article>';
@@ -312,76 +439,43 @@
   }
   $('grille').addEventListener('click', function (e) {
     var b = e.target.closest('[data-plus],[data-moins]'); if (!b) return;
-    var id = b.getAttribute('data-plus') || b.getAttribute('data-moins');
-    var plus = b.hasAttribute('data-plus');
-    if (plus && nbPlats() >= MAX) { toast(MAX + ' plats au plus par semaine'); return; }
+    var id = b.getAttribute('data-plus') || b.getAttribute('data-moins'), plus = b.hasAttribute('data-plus');
+    if (plus && nbPlats() >= lim()[1]) { toast(lim()[1] + ' plats au plus'); return; }
     etat.plats[id] = Math.max(0, (etat.plats[id] || 0) + (plus ? 1 : -1));
     if (!etat.plats[id]) delete etat.plats[id];
     sauver(); dessinerCarte(); majBarre();
   });
 
-  /* ── 2. Les besoins ────────────────────────────────────────── */
-  document.querySelectorAll('[data-champ]').forEach(function (g) {
-    g.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-v]'); if (!b) return;
-      etat[g.getAttribute('data-champ')] = b.getAttribute('data-v'); sauver(); peindreBesoins(); majBarre();
-    });
-  });
-  ['age', 'taille', 'poids', 'kg', 'semObj'].forEach(function (k) {
-    $(k).addEventListener('input', function () { etat[k] = $(k).value; sauver(); peindreBesoins(); majBarre(); });
-  });
-  function besoins() {
-    var age = +etat.age, t = +etat.taille, p = parseFloat(String(etat.poids).replace(',', '.'));
-    if (!etat.sexe || !(age >= 14) || !(t >= 120) || !(p >= 35) || !ACT[etat.activite] || !etat.but) return null;
-    var bmr = Math.round(10 * p + 6.25 * t - 5 * age + (etat.sexe === 'homme' ? 5 : -161));
-    var tdee = Math.round(bmr * ACT[etat.activite]);
-    var kg = etat.but === 'maintenir' ? 0 : Math.abs(parseFloat(String(etat.kg).replace(',', '.')) || 0) * (etat.but === 'perdre' ? -1 : 1);
-    var sem = kg ? (+etat.semObj || Natty.dureeConseillee(kg)) : 0;
-    var ecart = Natty.ecartObjectif(tdee, kg, sem);
-    var base = Natty.baseObjectif(tdee, kg, sem) || tdee;
-    var m = Natty.macrosJour(p, base, 0);
-    /* La part d'un repas : 45 % du besoin du jour, la règle de la production
-       (cibleClient, assets/admin-production.js). */
-    var r = { k: Math.round(base * .45 / 10) * 10, p: Math.round(m.p * .45), g: Math.round(m.g * .45), l: Math.round(m.l * .45) };
-    return { bmr: bmr, tdee: tdee, base: base, kg: kg, sem: sem, ecart: ecart, m: m, repas: r, poids: p };
+  /* ── 4. Le nutritionniste (Made For Me) ────────────────────── */
+  var CIBLE = { seche: /perte|quilibr/i, descendre: /perte|quilibr/i, masse: /masse|perf/i, monter: /masse|perf/i, forme: /bien|intuit/i };
+  async function chargerNutris() {
+    if (NUTRIS) return NUTRIS;
+    /* Un échec n'est pas mis en cache : revenir sur l'étape réessaie. */
+    try { NUTRIS = await Natty.sbFetch('nutritionnistes?actif=eq.true&select=id,nom,specialites,bio,objectifs_cibles&order=nom') || []; } catch (e) { return []; }
+    return NUTRIS;
   }
-  function peindreBesoins() {
-    document.querySelectorAll('[data-champ]').forEach(function (g) {
-      var v = etat[g.getAttribute('data-champ')];
-      g.querySelectorAll('[data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
-    });
-    $('champsObjectif').hidden = !etat.but || etat.but === 'maintenir';
-    var B = besoins(), el = $('besoin');
-    if (!B) { el.hidden = true; return; }
-    el.hidden = false;
-    var obj = B.kg ? ' Pour ' + (B.kg > 0 ? 'prendre ' : 'perdre ') + Math.abs(B.kg).toLocaleString('fr-FR') + ' kg en ' + B.sem + ' semaines, '
-      + (B.ecart.kcal > 0 ? '+' : '') + nb(B.ecart.kcal) + ' kcal par jour.'
-      + (B.ecart.borne ? ' Ce rythme dépasse ce qui se tient sainement : comptez plutôt ' + B.ecart.semainesRealistes + ' semaines.' : '') : '';
-    el.innerHTML = '<div class="ct-besoin-l">'
-      + '<div><small>Votre dépense</small><b class="num">' + nb(B.tdee) + '</b> kcal</div>'
-      + '<div><small>Votre objectif</small><b class="num">' + nb(B.base) + '</b> kcal</div>'
-      + '<div><small>Chaque plat</small><b class="num">' + nb(B.repas.k) + '</b> kcal</div></div>'
-      + '<div class="macros"><span>Par plat : <b>' + B.repas.p + ' g</b> de protéines</span><span><b>' + B.repas.g + ' g</b> de glucides</span><span><b>' + B.repas.l + ' g</b> de lipides</span></div>'
-      + '<p>Métabolisme de base ' + nb(B.bmr) + ' kcal (Mifflin-St Jeor), multiplié par votre activité.' + obj
-      + ' Un plat couvre 45 % de votre journée. Ce sont des estimations ; votre nutritionniste les ajuste ensuite.</p>';
+  function recommande(n) {
+    var o = P.etat().objectif, re = CIBLE[o] || /perf|masse/i;
+    return re.test([n.specialites, n.objectifs_cibles].join(' '));
   }
-
-  /* ── 3. Les semaines ───────────────────────────────────────── */
-  function peindreSemaines() {
-    var N = etat.semaines, n = nbPlats();
-    $('semN').textContent = N; $('semLab').textContent = N > 1 ? 'semaines' : 'semaine';
-    $('semMoins').disabled = N <= SEM_MIN; $('semPlus').disabled = N >= SEM_MAX;
-    document.querySelectorAll('#semRapides [data-n]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-n') === N)); });
-    $('semSomme').innerHTML = '<b>' + n + ' plats</b> par semaine × <b>' + N + (N > 1 ? ' semaines' : ' semaine') + '</b> = <b>' + (n * N) + ' plats</b>, soit <b>'
-      + eur(n * N * PRIX) + '</b> réglés aujourd\'hui, puis toutes les ' + (N > 1 ? N + ' semaines' : ' semaines') + ' tant que la formule court.';
+  async function peindreNutris() {
+    var l = await chargerNutris();
+    if (!l.length) { $('nutris').innerHTML = '<p class="ct-sous">Nous vous attribuons votre nutritionniste après la commande.</p>'; etat.nutri = etat.nutri || 'auto'; majBarre(); return; }
+    l = l.slice().sort(function (a, b) { return recommande(b) - recommande(a); });
+    $('nutris').innerHTML = l.map(function (n) {
+      var ini = String(n.nom || '?').split(' ').map(function (m) { return m.charAt(0); }).join('').slice(0, 2);
+      var sp = Array.isArray(n.specialites) ? n.specialites.join(' · ') : (n.specialites || '');
+      return '<button type="button" class="nu" data-id="' + esc(n.id) + '" aria-pressed="' + (etat.nutri === n.id) + '"><span class="ini">' + esc(ini) + '</span><h3>' + esc(n.nom) + '</h3><span class="sp">' + esc(sp) + '</span><p>' + esc(n.bio || '') + '</p><span class="reco">' + (recommande(n) ? 'Recommandé pour votre objectif' : 'Choisir') + '</span></button>';
+    }).join('');
   }
-  $('semMoins').addEventListener('click', function () { etat.semaines = Math.max(SEM_MIN, etat.semaines - 1); sauver(); peindreSemaines(); majBarre(); });
-  $('semPlus').addEventListener('click', function () { etat.semaines = Math.min(SEM_MAX, etat.semaines + 1); sauver(); peindreSemaines(); majBarre(); });
-  $('semRapides').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-n]'); if (!b) return; etat.semaines = +b.getAttribute('data-n'); sauver(); peindreSemaines(); majBarre();
+  $('nutris').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-id]'); if (!b) return;
+    etat.nutri = b.getAttribute('data-id'); sauver();
+    document.querySelectorAll('.nu').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    majBarre();
   });
 
-  /* ── 4. La livraison ───────────────────────────────────────── */
+  /* ── 5. La livraison ───────────────────────────────────────── */
   /* ⚠️ RÈGLE J+7 : jamais livré moins de 7 jours après la commande. Refaite
      par api/checkout.js (400) et en base (trigger bons_commande_j7). */
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -418,91 +512,100 @@
   function adresseTexte() { return [etat.rue, etat.complement, etat.cp + ' ' + etat.ville].filter(Boolean).join(', '); }
   /* Une date choisie hier peut être passée sous J+7 aujourd'hui. */
   function dateValide() { return dates().some(function (d) { return iso(d) === etat.date; }); }
+  function livraisonOk() { return adresseValide() && dateValide() && !!etat.creneau; }
 
-  /* ── 5. Le récapitulatif ───────────────────────────────────── */
+  /* ── 6. Le récap, qui se compose sous les yeux ─────────────── */
   function dessinerRecap() {
-    var n = nbPlats(), N = etat.semaines, B = besoins();
+    var n = nbPlats(), N = semainesFact(), B = besoins();
     var plats = PLATS.filter(function (p) { return etat.plats[p.id]; }).map(function (p) { return esc(p.nom) + ' × ' + etat.plats[p.id]; }).join('<br>');
-    var d = etat.date ? new Date(etat.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-    $('recap').innerHTML =
-      '<div><span>Vos plats</span><span>' + plats + '</span></div>'
-      + '<div><span>Chaque plat</span><span>' + (B ? '≈ ' + nb(B.repas.k) + ' kcal · ' + B.repas.p + ' g de protéines' : '') + '</span></div>'
-      + '<div><span>Durée</span><span>' + N + (N > 1 ? ' semaines' : ' semaine') + ', ' + (n * N) + ' plats</span></div>'
-      + '<div><span>Première livraison</span><span>' + d + (etat.creneau ? ', ' + etat.creneau : '') + '</span></div>'
-      + '<div><span>Adresse</span><span>' + esc(adresseTexte()) + '</span></div>'
-      + '<div class="total"><span>À régler aujourd\'hui</span><span class="num">' + eur(n * N * PRIX) + '</span></div>';
-    var connecte = window.Natty && Natty.estConnecte();
-    $('compte').hidden = !!connecte;
-    var suite = encodeURIComponent('carte.html?etape=5');
-    $('lienInscription').href = 'login.html?inscription=1&suite=' + suite;
-    $('lienConnexion').href = 'login.html?suite=' + suite;
+    var d = etat.date ? new Date(etat.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '—';
+    var nu = (NUTRIS || []).filter(function (x) { return x.id === etat.nutri; })[0];
+    var rec = RECURRENCES.filter(function (r) { return r[0] === etat.semaines; })[0];
+    var L = [
+      ['Formule', MFM ? 'Made For Me · ' + eur(PRIX.mfm) + ' le plat' : etat.mode === 'unite' ? 'Juste tester · ' + eur(PRIX.unite) + ' le plat' : 'Abonnement · ' + eur(PRIX.abonnement) + ' le plat'],
+      ['Vos plats', plats],
+      ['Chaque plat', '≈ ' + nb(B.plat.k) + ' kcal · ' + B.plat.p + ' g de protéines']
+    ];
+    if (etat.mode !== 'unite') L.push(['Récurrence', 'Livré chaque semaine · ' + (rec ? rec[2] : '')]);
+    if (MFM) L.push(['Nutritionniste', nu ? esc(nu.nom) : 'Attribué après la commande']);
+    L.push(['Première livraison', d + (etat.creneau ? ', ' + etat.creneau : '')]);
+    L.push(['Adresse', adresseValide() ? esc(adresseTexte()) : '—']);
+    $('recap').innerHTML = L.map(function (x) { return '<div><span>' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('')
+      + '<div class="total"><span>À régler aujourd\'hui</span><span class="num" id="rcTotal">0 €</span></div>';
+    [].slice.call($('recap').children).forEach(function (el, i) { setTimeout(function () { el.classList.add('on'); }, 120 + i * 140); });
+    var cible = total(), t0 = Date.now();
+    (function anim() { var x = Math.min(1, (Date.now() - t0 - 140 * L.length) / 900); if (x > 0) $('rcTotal').textContent = eur(Math.round(cible * (1 - Math.pow(1 - x, 3)) * 100) / 100); if (x < 1) requestAnimationFrame(anim); })();
+    setTimeout(function () { $('rcTotal').textContent = eur(cible); }, 140 * L.length + 1100);
+    var manque = !adresseValide() ? 'l’adresse de livraison' : !dateValide() ? 'une date de livraison à J+7 ou plus' : !etat.creneau ? 'un créneau' : '';
+    $('manque').hidden = !manque;
+    $('manque').innerHTML = manque ? 'Il manque ' + manque + '. <button type="button" id="versLiv">La renseigner</button>' : '';
+    if (manque) $('versLiv').addEventListener('click', function () { aller(ETAPES.indexOf('livraison')); });
   }
   $('cgv').addEventListener('change', majBarre);
 
   /* ── La navigation ─────────────────────────────────────────── */
-  function etapeOk(k) {
-    if (k === 1) return nbPlats() >= MIN;
-    if (k === 2) return !!besoins();
-    if (k === 3) return etat.semaines >= SEM_MIN;
-    if (k === 4) return adresseValide() && dateValide() && !!etat.creneau;
-    return !!(window.Natty && Natty.estConnecte()) && $('cgv').checked;
+  function etapeOk(e) {
+    var n = nbPlats(), L = lim();
+    if (e === 'formule') return !!etat.mode;
+    if (e === 'carte') return n >= L[0] && n <= L[1];
+    if (e === 'nutri') return !!etat.nutri;
+    if (e === 'livraison') return livraisonOk();
+    if (e === 'recap') return livraisonOk() && $('cgv').checked && Natty.estConnecte();
+    return true;
   }
-  function aller(k) {
-    etat.etape = Math.max(1, Math.min(5, k)); sauver();
-    for (var i = 1; i <= 5; i++) $('e' + i).hidden = i !== etat.etape;
-    [].slice.call($('pas').children).forEach(function (li, i) { li.className = i + 1 < etat.etape ? 'fait' : i + 1 === etat.etape ? 'ici' : ''; });
-    $('btnRetour').hidden = etat.etape === 1;
-    if (etat.etape === 2) peindreBesoins();
-    if (etat.etape === 3) peindreSemaines();
-    if (etat.etape === 4) { dessinerDates(); verifierZone(); }
-    if (etat.etape === 5) dessinerRecap();
+  function aller(i) {
+    etat.i = Math.max(0, Math.min(ETAPES.length - 1, i)); sauver();
+    $('main').classList.remove('fini');
+    ETAPES.forEach(function (e) { $('e-' + e).hidden = e !== etape(); });
+    $('pas').innerHTML = ETAPES.map(function (e, k) { return '<li class="' + (k < etat.i ? 'fait' : k === etat.i ? 'ici' : '') + '"></li>'; }).join('');
+    $('btnRetour').hidden = etat.i === 0;
+    var e = etape();
+    if (e === 'besoins') peindreBesoins();
+    if (e === 'formule') peindreFormule();
+    if (e === 'carte') dessinerCarte();
+    if (e === 'nutri') peindreNutris();
+    if (e === 'livraison') { dessinerDates(); verifierZone(); }
+    if (e === 'recap') dessinerRecap();
+    /* Le filet des animations : tout est posé au bout de 4 s quoi qu'il arrive. */
+    clearTimeout(aller.t); aller.t = setTimeout(function () { $('main').classList.add('fini'); }, 4000);
     majBarre();
-    try { window.scrollTo(0, 0); } catch (e) {}
+    try { window.scrollTo(0, 0); } catch (x) {}
   }
   function majBarre() {
-    var k = etat.etape, n = nbPlats(), m = '';
-    if (k === 1) m = n < MIN ? '<b>' + n + ' plat' + (n > 1 ? 's' : '') + '</b> — encore ' + (MIN - n) + ' à choisir' : '<b>' + n + ' plats</b> · ' + eur(n * PRIX) + ' la semaine';
-    else if (k === 2) m = besoins() ? 'Vos portions sont calculées' : 'Complétez votre profil';
-    else if (k === 3) m = '<b>' + eur(n * etat.semaines * PRIX) + '</b> pour ' + etat.semaines + (etat.semaines > 1 ? ' semaines' : ' semaine');
-    else if (k === 4) m = horsZone() ? 'Adresse hors zone de livraison' : !adresseValide() ? 'Adresse de livraison' : !dateValide() ? 'Choisissez une date' : !etat.creneau ? 'Choisissez un créneau' : 'Livraison le ' + new Date(etat.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-    else m = !(window.Natty && Natty.estConnecte()) ? 'Connectez-vous pour payer' : !$('cgv').checked ? 'Acceptez les conditions' : 'Paiement sécurisé par Stripe';
+    var e = etape(), n = nbPlats(), L = lim(), m = '';
+    if (e === 'besoins') m = 'Vos portions sont calculées sur ces besoins';
+    else if (e === 'formule') m = etat.mode ? (etat.mode === 'unite' ? 'Une livraison, sans engagement' : 'Livré chaque semaine') : 'Choisissez une formule';
+    else if (e === 'carte') m = n < L[0] ? '<b>' + n + ' plat' + (n > 1 ? 's' : '') + '</b> — encore ' + (L[0] - n) + ' à choisir' : n > L[1] ? 'Au plus ' + L[1] + ' plats' : '<b>' + n + ' plats</b> · ' + eur(n * prixPlat()) + (etat.mode === 'unite' ? '' : ' la semaine');
+    else if (e === 'nutri') m = etat.nutri ? 'Votre nutritionniste est choisi' : 'Choisissez votre nutritionniste';
+    else if (e === 'livraison') m = horsZone() ? 'Adresse hors zone de livraison' : !adresseValide() ? 'Adresse de livraison' : !dateValide() ? 'Choisissez une date' : !etat.creneau ? 'Choisissez un créneau' : 'Livraison le ' + new Date(etat.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    else m = !livraisonOk() ? 'Adresse et date à renseigner' : !$('cgv').checked ? 'Acceptez les conditions' : 'Paiement sécurisé par Stripe';
     $('msg').innerHTML = m;
-    $('btnSuite').disabled = !etapeOk(k);
-    $('btnSuite').textContent = k === 5 ? 'Payer ' + eur(n * etat.semaines * PRIX) : 'Continuer';
+    $('btnSuite').disabled = !etapeOk(e);
+    $('btnSuite').textContent = e === 'recap' ? 'Payer ' + eur(total()) : 'Continuer';
   }
-  $('btnRetour').addEventListener('click', function () { aller(etat.etape - 1); });
-  $('btnSuite').addEventListener('click', function () { if (!etapeOk(etat.etape)) return; if (etat.etape < 5) aller(etat.etape + 1); else payer(); });
+  $('btnRetour').addEventListener('click', function () { aller(etat.i - 1); });
+  $('btnSuite').addEventListener('click', function () { if (!etapeOk(etape())) return; if (etat.i < ETAPES.length - 1) aller(etat.i + 1); else payer(); });
 
   /* ── Le paiement ───────────────────────────────────────────── */
-  /* Le profil part d'abord dans `onboarding` : la production y lit la cible de
-     chaque portion. ⚠️ Par l'id de la ligne, jamais par user_id : la table a de
-     vrais doublons et aucune contrainte d'unicité (CLAUDE.md §4). */
-  async function enregistrerProfil(B) {
-    var uid = (Natty.profil() || {}).sub || Natty.USER_ID;
-    if (!uid) return;
-    var corps = {
-      sexe: etat.sexe, age: +etat.age, taille: +etat.taille, poids: B.poids, activite: etat.activite,
-      bmr: B.bmr, tdee: B.tdee, deficit: Math.round(B.tdee * .15),
-      objectif_type: B.kg > 0 ? 'prise_masse' : B.kg < 0 ? 'perte_poids' : 'maintien',
-      objectif_valeur: B.kg || null, objectif_semaines: B.kg ? B.sem : null
-    };
-    var l = await Natty.sbFetch('onboarding?user_id=eq.' + encodeURIComponent(uid) + '&select=id,poids,tdee&order=created_at.desc');
-    var ligne = (l || []).filter(function (x) { return x.poids && x.tdee; })[0] || (l || [])[0];
-    if (ligne) await Natty.sbPatch('onboarding?id=eq.' + encodeURIComponent(ligne.id), corps);
-    else { corps.user_id = uid; await Natty.sbPost('onboarding', corps); }
-  }
   async function payer() {
-    var btn = $('btnSuite'), n = nbPlats(), B = besoins();
+    var btn = $('btnSuite'), n = nbPlats();
     btn.disabled = true; btn.textContent = 'Redirection…';
-    try { await enregistrerProfil(B); } catch (e) { /* le paiement ne doit pas en dépendre : la commande portera la cible par défaut */ }
+    /* Le profil part d'abord dans `onboarding` (prepa-compte.js) : la
+       production y lit la cible de chaque portion, et le nutritionniste
+       choisi y est rangé. */
+    try {
+      var S = P.etat(); if (MFM && etat.nutri && etat.nutri !== 'auto') S.nutritionniste = etat.nutri;
+      P.garder(); await window.NattyPrepaEnvoyer();
+    } catch (e) { /* le paiement n'en dépend pas */ }
     var profil = Natty.profil() || {};
     var d = new Date(etat.date + 'T12:00:00');
     var corps = {
-      mode: 'abonnement', repas: n, quantite: n, semaines: etat.semaines,
+      mode: etat.mode === 'unite' ? 'unite' : 'abonnement', repas: n, quantite: n, semaines: semainesFact(),
+      formule: MFM ? 'madeforme' : 'classique',
       plats: Object.keys(etat.plats).map(function (id) { return { id: id, n: etat.plats[id] }; }),
       jourLivraison: d.toLocaleDateString('fr-FR', { weekday: 'long' }), dateLivraison: etat.date,
       creneau: etat.creneau, adresse: adresseTexte(),
-      userId: profil.sub || Natty.USER_ID || '', token: Natty.TOKEN || '', plateforme: 'web', depuis: 'carte'
+      userId: profil.sub || Natty.USER_ID || '', token: Natty.TOKEN || '', plateforme: 'web', depuis: MFM ? 'madeforme' : 'carte'
     };
     try {
       var r = await fetch(Natty.API + '/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
@@ -514,12 +617,17 @@
   }
 
   /* ── Démarrage ─────────────────────────────────────────────── */
-  lire();
-  var q = new URLSearchParams(location.search);
-  if (q.get('statut') === 'annule') toast('Paiement annulé — votre commande est gardée');
-  ['age', 'taille', 'poids', 'kg', 'semObj', 'rue', 'complement', 'cp', 'ville'].forEach(function (k) { if (etat[k]) $(k).value = etat[k]; });
-  dessinerCarte();
-  aller(Number(q.get('etape')) || etat.etape || 1);
+  async function demarrer() {
+    lire();
+    if (Q.get('statut') === 'annule') toast('Paiement annulé — votre commande est gardée');
+    try { await Promise.race([window.NattyPrepaPret, new Promise(function (r) { setTimeout(r, 2500); })]); } catch (e) {}
+    if (Natty.estConnecte()) $('lienProfil').hidden = false;
+    if (porte()) return;
+    ['rue', 'complement', 'cp', 'ville'].forEach(function (k) { if (etat[k]) $(k).value = etat[k]; });
+    var k = ETAPES.indexOf(Q.get('etape'));
+    aller(k >= 0 ? k : etat.i || 0);
+  }
+  demarrer();
 })();
 </script>
 </body>

@@ -496,7 +496,7 @@ async function reporterPrenom() {
   } catch (e) {}
 }
 
-var SUITE_OK = /^(offre|carte)\.html(\?[\w=&%-]*)?$/;
+var SUITE_OK = /^(offre|carte|compte|madeforme|preparation|plan)\.html(\?[\w=&%.-]*)?$/;
 
 // core.js renvoie ici avec ?reconnexion=1 quand il a trouvé une identité
 // héritée sans session : la personne se croyait connectée, on le lui explique.
@@ -539,7 +539,7 @@ async function entrerDansApp(auth) {
   try { suite = suite || localStorage.getItem('natty_suite'); localStorage.removeItem('natty_suite'); } catch (e) {}
   /* Connecté depuis le SITE (dans le cadre de <natty-app>) : on arrive sur
      le récap de ses commandes, pas dans l'application entière. */
-  var defaut = (window.self !== window.top || retourSiteWix()) ? 'mes-commandes.html' : 'menu.html';
+  var defaut = (window.self !== window.top || retourSiteWix()) ? 'compte.html' : 'menu.html';
   window.location.href = suite && (SUITE_OK.test(suite) || ['mes-commandes.html'].indexOf(suite) >= 0) ? suite : defaut;
 }
 

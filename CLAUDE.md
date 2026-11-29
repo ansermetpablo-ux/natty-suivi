@@ -439,6 +439,75 @@ parallélogramme (comme « Les formules »), photo, quantités, macros.
 - 🔄 Les valeurs des plats Natty ne sont pas validées (`nutrition_validee:false`) et le
   filtrage des allergies n'est que par mots-clés : la page le dit.
 
+#### Le questionnaire, le compte et les deux commandes (2026-11-29)
+Demande de Pablo : un seul questionnaire pour le test, le plan et les commandes ; une page
+« Mon profil » ; Classique et Made For Me derrière la connexion et le questionnaire.
+
+**Le questionnaire (`assets/preparation.js`)** — `parcours()` dans cet ordre : profil
+(prénom, taille, poids, sexe, âge) · **but** (`BUTS` : perdre / prendre / compétition /
+forme, qui pose `S.objectif`) · objectif précis (compétition → discipline, épreuve,
+objectif, temps ; objectif de poids → poids visé) · **durée** en semaines (rythme par
+semaine affiché) · **programme ?** oui → séances ; non → `sansProgramme` (« analyse moins
+précise, à compléter dans Mon profil ») · **diète ?** oui → repas jour par jour (avec
+« version courte ») ; non → `nbRepas`, `sautes`, `joursSautes`, `equilibres` ; passer →
+`sansAlim` · **glucides** les plus mangés · `introAnalyse` (l'analyse photo de l'app) ·
+régime, allergies, refus (une scène chacun).
+- **Exercices par discipline** : `TYPES_D` (les types de séance qui existent dans ce sport,
+  nommés comme dans ce sport) et `EXOS_D` (les exercices, discipline × type ; le 4ᵉ champ
+  marque le travail complémentaire). Un nageur ne voit plus de squat sous « endurance ».
+  Discipline `autre` ajoutée (salle, fitness).
+- **Version courte** : `repasSemaine()` compose des repas moyens (`syn-*` dans `REPAS`) depuis
+  le nombre de repas, les repas sautés et les repas équilibrés. `A.precis` dit ce qui manque,
+  l'écran de résultat l'affiche (bandeau « Analyse moins précise »).
+- **Objectif de poids** : `ajKcal` = (poids visé − poids) × 7 700 / (semaines × 7), borné à
+  −900 / +450 kcal par jour. `JRS[].maint` est la dépense de maintien (le bilan s'y compare).
+- `?section=profil|objectif|entrainement|alimentation|preferences|bilan` ouvre à cette
+  scène ; `?suite=` (liste blanche) ajoute « Continuer ma commande » au résultat.
+- `NattyPrepa.complet()` = profil ET objectif (`sections()`), c'est la porte des commandes.
+- Les préférences sont aussi écrites dans `natty_plan_prefs` : le plan ne les redemande pas.
+- ⚠️ Une réponse d'avant la refonte se relit (`completer()` en déduit le but, le programme,
+  la diète). Les anciens identifiants d'exercice sans discipline sont ignorés.
+
+**Le compte (`assets/prepa-compte.js`)** — chargé APRÈS core.js et AVANT preparation.js sur
+preparation, compte, carte, plan. À l'ouverture, `onboarding.preparation` (jsonb, migration
+0024) remplace les réponses de l'appareil si elle est plus récente (`maj`) ;
+`window.NattyPrepaPret` est attendue au plus 1,5–2,5 s. À chaque réponse, 2 s après, les
+réponses repartent avec les colonnes lues ailleurs (poids, taille, âge, sexe, activité
+déduite du nombre de séances, bmr, tdee, objectif_type/valeur/semaines, régime, allergies,
+aliments refusés, `nutritionniste_id`). PATCH par l'`id` de la ligne la plus renseignée.
+
+**`compte.html` — Mon profil** : objectif en grand (kcal, protéines, note), informations
+modifiables sur place (âge, taille, poids, poids visé, durée), étapes de l'inscription
+(cercle vide / cercle noir et coche → `preparation.html?section=…&suite=compte.html`),
+commandes (`bons_commande`), plan de la semaine, et tout en bas « Voir mon bilan » en noir
+si le résultat a été vu (`S.bilan`). Sans session → `login.html?suite=compte.html`.
+- ⚠️ **« Me connecter » → « Mon profil » sur le site** : Wix ne peut pas lire la session de
+  Vercel (stockage séparé). Les pages du compte renvoient au site avec
+  `#natty-connecte=<prénom>` (`#natty-deconnecte` à la déconnexion) ; le site garde cet
+  INDICE d'affichage (`natty-connecte` en localStorage) et change le libellé
+  (`#lienCompte`, script en fin de `nouveau.html` / `entreprises.html`, et `natty-app`).
+  La vraie vérification est faite par compte.html.
+- `login.html` : `SUITE_OK` accepte compte, madeforme, preparation, plan ; connecté depuis le
+  site, on arrive sur compte.html.
+
+**Les deux commandes (`carte.html`, `madeforme.html` → `carte.html?formule=madeforme`)** :
+- **Porte** : connexion puis profil + objectif, sinon un écran qui y envoie avec `suite=`.
+- **Besoins** en cinématique, LUS dans `NattyPrepa.analyser()` (jamais recalculés) ; un plat
+  = 45 % du jour. Filet `setTimeout` sur le compteur.
+- **Classique** : besoins · formule (« Juste tester » 10,50 €, 4 à 20 plats, `mode: unite` ;
+  abonnement 9 €, 4 à 10 plats, récurrence 1 / 2 / 4 semaines = `semaines`) · carte ·
+  livraison · récap.
+- **Made For Me** : besoins · récurrence · carte · **nutritionniste** (plaques de métal,
+  `nutritionnistes?actif=eq.true`, recommandé selon l'objectif ; rangé dans
+  `onboarding.nutritionniste_id`) · livraison · récap. `formule: 'madeforme'` →
+  `api/checkout.js` facture **10 € le plat** par `price_data` sur le produit de
+  `STRIPE_PRICE_ABO` (ou `STRIPE_PRICE_MFM` s'il est posé) ; le webhook écrit
+  `abonnements.formule = madeforme_<n>_repas`.
+- **Récap animé** ligne à ligne ; le paiement reste bloqué sans adresse IDF, date à J+7 et
+  créneau (et CGV). Après paiement : bon → CRM, email de confirmation, mes-commandes.html.
+- 🔄 Vérifié en navigateur avec une session factice et des doublures (nutritionnistes) ;
+  aucun vrai paiement joué. La photo Made For Me de l'accueil attend celle de Pablo.
+
 #### Typographie du site (2026-11-25) : The Season pour les titres, Poppins pour le texte
 `--display: 'The Season', 'Fraunces', …` et `--text: 'Poppins', …` dans `css/natty.css` (et
 `wix/natty-carte.src.js`). La police Google des pages et de `POLICES` (page-vers-wix,
