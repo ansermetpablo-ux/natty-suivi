@@ -8,11 +8,11 @@
    chiffres. */
 import { CRENEAUX, dateMinPour, ajouterJours, codePostal, estIDF, lireParJeton, repondre, envoyerConfirmation, envoyerAnnulation, marquerConfirmationEnvoyee, estStaff } from './_commande.js';
 
-// L'abonnement commence à 3 plats par semaine (décision du 14/10/2026) :
-// en dessous, c'est la commande à l'unité.
-const REPAS_MIN = 3, REPAS_MAX = 10;
-/* À l'unité : 4 plats minimum (décision du 25/11/2026), 20 au plus. */
-const UNITE_MIN = 4, UNITE_MAX = 20;
+/* L'abonnement : 4 à 10 plats par semaine (décision du 29/11/2026 — il
+   commençait à 3 depuis le 14/10). C'est la SEULE formule : la commande à
+   l'unité est arrêtée (voir le POST, `mode=unite` → 410). carte.html et
+   offre.html relisent ces bornes par le GET. */
+const REPAS_MIN = 4, REPAS_MAX = 10;
 
 /* La DURÉE de l'abonnement, en semaines (offre.html la fait choisir en héros,
    2 par défaut). Elle MULTIPLIE la quantité Stripe : on facture « repas ×
@@ -83,16 +83,14 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   /* GET — ce que cette route sait vendre aujourd'hui.
-     L'achat à l'unité dépend d'un prix Stripe qui vit en variable
-     d'environnement : le front ne peut pas le deviner, et afficher un bouton
-     « À l'unité » qui échouerait au paiement serait pire que ne pas l'afficher
-     (même discipline qu'`APPLE_ACTIF` sur l'écran de connexion).
-     ⚠️ On ne renvoie qu'un BOOLÉEN, jamais l'identifiant de prix : cette route
-     n'est pas authentifiée. */
+     ⚠️ On ne renvoie que des booléens et des bornes, jamais un identifiant de
+     prix : cette route n'est pas authentifiée.
+     `unite` reste dans la réponse, toujours `false` : une app native déjà
+     installée le lit pour masquer son bouton « À l'unité » (commande arrêtée
+     le 29/11/2026, quelle que soit la variable STRIPE_PRICE_UNITE). */
   if (req.method === 'GET') {
     return res.status(200).json({
-      unite: !!process.env.STRIPE_PRICE_UNITE,
-      uniteLimites: { min: UNITE_MIN, max: UNITE_MAX },
+      unite: false,
       /* `abo` dit si l'abonnement se vend AU PLAT — donc si un nombre
          quelconque de repas par semaine est possible. Sans ce prix, seules les
          deux formules historiques (3 et 4) existent, et l'écran ne doit
@@ -100,7 +98,7 @@ export default async function handler(req, res) {
          paiement serait pire que ne pas l'afficher. */
       abo: !!process.env.STRIPE_PRICE_ABO,
       repas: process.env.STRIPE_PRICE_ABO ? { min: REPAS_MIN, max: REPAS_MAX }
-                                          : { liste: [3, 4] }
+                                          : { liste: [4] }
     });
   }
 
@@ -192,34 +190,15 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Nous livrons uniquement en Île-de-France (75, 77, 78, 91, 92, 93, 94, 95).' });
     }
 
-    /* ── L'achat À L'UNITÉ ─────────────────────────────────────────────────
-       C'est un paiement UNIQUE, pas un abonnement : `mode=payment`, et la
-       quantité est le nombre de plats commandés.
-
-       ⚠️ LE PRIX NE VIENT PAS DU CLIENT, contrairement aux deux formules.
-       Il est lu dans `STRIPE_PRICE_UNITE` côté serveur, donc l'appelant ne
-       peut ni le choisir ni même le connaître. C'est plus sûr que la liste
-       blanche des abonnements — et ça évite d'avoir à redéployer le jour où
-       le prix du plat change.
-
-       ⚠️ LA QUANTITÉ EST BORNÉE. Sans plafond, un POST bricolé commanderait
-       10 000 plats et créerait une session de paiement à cinq chiffres ;
-       sans plancher, une quantité nulle ou négative fait échouer Stripe avec
-       un message que personne ne saura lire. */
-    const aLUnite = mode === 'unite';
-    if (aLUnite) {
-      const PRIX_UNITE = process.env.STRIPE_PRICE_UNITE;
-      if (!PRIX_UNITE) {
-        return res.status(503).json({ error: 'La commande à l’unité n’est pas encore ouverte' });
-      }
-      const n = Math.floor(Number(quantite));
-      if (!Number.isFinite(n) || n < UNITE_MIN || n > UNITE_MAX) {
-        return res.status(400).json({ error: 'À l’unité : de ' + UNITE_MIN + ' à ' + UNITE_MAX + ' plats' });
-      }
-      return await creerSession({
-        res, STRIPE_SECRET_KEY, token, userId, plateforme, livraison,
-        priceId: PRIX_UNITE, quantite: n, stripeMode: 'payment'
-      });
+    /* ── L'achat À L'UNITÉ : ARRÊTÉ (décision du 29/11/2026) ──────────────
+       Refus serveur, même si STRIPE_PRICE_UNITE est encore posée sur Vercel :
+       c'est ce qui couvre une page restée ouverte, un POST bricolé et l'app
+       native déjà installée. Le code de la session à l'unité (paiement
+       unique, 4 à 20 plats) est dans l'historique git si l'offre revient.
+       Le webhook, lui, sait toujours traiter un paiement `unite` : Stripe
+       peut rejouer un ancien événement, et ces commandes restent honorées. */
+    if (mode === 'unite') {
+      return res.status(410).json({ error: 'La commande à l’unité n’est plus proposée : l’abonnement commence à ' + REPAS_MIN + ' plats par semaine.' });
     }
 
     /* ── L'ABONNEMENT, au plat ─────────────────────────────────────────────
@@ -238,8 +217,10 @@ export default async function handler(req, res) {
        le même tarif au plat. Refuser tout net aurait fermé la boutique en
        attendant qu'une variable d'environnement soit posée. */
     const PRIX_ABO = process.env.STRIPE_PRICE_ABO;
+    /* Le prix « 3 repas » (27 €) n'est plus vendable depuis le 29/11/2026
+       (minimum 4 plats) : il n'est plus dans la liste, donc un ancien
+       `priceId` 3 repas est refusé comme une formule inconnue. */
     const LEGACY = {
-      3: process.env.STRIPE_PRICE_3_REPAS || 'price_1TbhMB0TTrkVKRpiPvbGHLyI',
       4: process.env.STRIPE_PRICE_4_REPAS || 'price_1TbhWk0TTrkVKRpiFNYOOcEJ'
     };
 
@@ -260,7 +241,7 @@ export default async function handler(req, res) {
 
     if (!PRIX_ABO && !LEGACY[n]) {
       return res.status(503).json({
-        error: 'Seules les formules à 3 ou 4 repas sont ouvertes pour le moment'
+        error: 'Seule la formule à 4 repas est ouverte pour le moment'
       });
     }
 

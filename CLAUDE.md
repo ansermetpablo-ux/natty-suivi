@@ -272,18 +272,26 @@ Une seule page de commande pour le site Wix (`/commander`, embarquée par `<natt
 l'app (onglet « Offre »). L'ancien tunnel en six étapes (formule, objectif, durée,
 nutritionniste, livraison, récap) a disparu : trois de ses réponses n'étaient lues par
 personne côté serveur.
-1. **Les plats** — « Chaque semaine » (9 €/plat) ou « Une seule fois » (10,50 €), puis +/−
-   par plat, filtres par objectif. Source : `data/plats.js` (les 9 plats `coherent` du
-   catalogue de l'accueil). ⚠️ Pas encore les 38 fiches de `plats_menu` : à brancher.
-   `?plats=a,b` (envoyé par le panier de l'accueil) pré-remplit, `?mode=unite` aussi.
+1. **Les plats** — « Chaque semaine » (9 €/plat, seule formule), puis +/− par plat, filtres
+   par objectif. Source : `data/plats.js` (les 9 plats `coherent` du catalogue de
+   l'accueil). ⚠️ Pas encore les 38 fiches de `plats_menu` : à brancher.
+   `?plats=a,b` (envoyé par le panier de l'accueil) pré-remplit ; `?mode=unite` est ignoré.
 2. **Livraison** — 5 prochains jours ouvrés (triés par DATE, à J+2 minimum comme
    `prochaineDate()` du webhook), adresse ; code postal limité à 75/77/78/91/92/93/94/95.
 3. **Paiement** — récap, compte obligatoire (le webhook ne crée rien sans `user_id`) :
    `login.html?suite=offre.html%3Fetape%3D3` ramène ici après connexion (liste blanche
    `SUITE_OK`, gardée en sessionStorage pour l'aller-retour Google/Apple), CGV, Stripe.
-- **Abonnement : 3 à 10 plats par semaine** (`REPAS_MIN = 3` dans `api/checkout.js`, relu
-  par le GET ; décision du 14/10/2026). **À l'unité : 4 à 20** (`UNITE_MIN` dans
-  `api/checkout.js`, relu par le GET en `uniteLimites` ; décision du 25/11/2026).
+- ⛔ **29/11/2026 — L'ABONNEMENT EST LA SEULE FORMULE, À PARTIR DE 4 PLATS** (décision
+  d'Anatole, à confirmer à Pablo ; remplace le minimum de 3 du 14/10 et l'unité à 4–20 du
+  25/11). `REPAS_MIN = 4`, `REPAS_MAX = 10` dans `api/checkout.js`, relus par le GET
+  (carte.html avait déjà 4 en dur). **Unité arrêtée partout** : `GET /api/checkout` répond
+  toujours `unite:false` (une app native installée le lit), `POST mode=unite` → **410** même
+  si `STRIPE_PRICE_UNITE` est posée ; « Une seule fois » retiré d'`offre.html`, prix 10,50 €
+  retiré du catalogue (`scripts/gen-plats.mjs`, `data/plats.*`) et de la carte des plats Wix ;
+  l'ancien prix « 3 repas » (27 €) n'est plus accepté. CGV §2 et §2 bis réécrits (à relire).
+  Le webhook traite toujours un paiement `unite` (rejeux Stripe, commandes antérieures
+  honorées). Reste côté Pablo : retirer `STRIPE_PRICE_UNITE` de Vercel, archiver les prix
+  10,50 € et 27 € dans Stripe.
 - Le panier vit en `sessionStorage` (`natty_commande`) : il survit à la connexion et à un
   paiement annulé.
 - **Stripe ne s'affiche pas dans un cadre** : depuis Wix, `window.top` part au paiement.
@@ -294,14 +302,23 @@ personne côté serveur.
   que natty.css donne à toute `<section>`.
 
 ### Site Wix ↔ dépôt (octobre 2026)
-> 🔴 ⚠️ **WIX SERT UNE PAGE VIDE DÈS QU'UNE ADRESSE DU SITE PORTE UN `?`** (relevé le
-> 2026-11-23 : `/commander?statut=ok` — le retour de Stripe —, `/commander?vue=…`). Tout ce
-> que le site transmet à l'app passe donc par le **fragment** : `#commandes` (onglet
-> « Me connecter » → `mes-commandes.html`), `#statut=ok|annule` (retour de paiement), relus par
-> `<natty-app>`. La page Wix **`/suivi` s'affiche vide** elle aussi, même sans `?` — donc
-> à republier côté Wix. En attendant, « Mon suivi » (`#suivi`, et `#suivi?inscription=1…`
-> pour « Créer mon compte ») et « Me connecter » passent par `/commander` — remettre `lien-suivi`
-> à `/suivi` dans `scripts/wix-composants.mjs` une fois la page réparée.
+> ✅ **Les pages Wix VIDES du 23/11/2026 — cause trouvée et retirée le jour même.** `/suivi`,
+> et toute adresse portant un `?` (`/commander?statut=ok`, `/commander?vue=…`), s'affichaient
+> blanches, sans titre. Cause : un **Code personnalisé** Wix (« Pop natty », en-tête, toutes
+> les pages) contenait une page HTML entière collée (`<!DOCTYPE html>…`, chart.js, polices
+> Barlow/DM Mono, un popup) **coupée à ~4 Ko au milieu d'un `<style>` jamais fermé** : le
+> navigateur lisait alors tout le reste du document — dont les scripts de Wix — comme du CSS.
+> Les pages déjà en cache chez Wix (rendues avant l'ajout) s'affichaient, d'où « seulement
+> certaines adresses ». Extrait **supprimé** avec l'accord d'Anatole ; vérifié : `/suivi` →
+> « Mon suivi | Natty » + `<natty-app>`, `/commander?vue=…` s'affiche.
+> ⚠️ **Ne jamais coller une page HTML complète dans le Code personnalisé Wix** (Paramètres →
+> Code personnalisé) : un extrait d'en-tête mal fermé casse TOUT le site, en silence. Le
+> passage par le **fragment** (`#commandes`, `#statut=ok|annule`, relus par `<natty-app>`)
+> reste en place : il ne coûte rien et ne dépend plus de ce défaut.
+> ⚠️ **Le site passe encore par `/commander`** pour « Mon suivi » (`#suivi`, `#suivi?inscription=1…`
+> pour « Créer mon compte ») et « Me connecter » (contournement de Pablo du 23/11). La page
+> `/suivi` étant réparée, `lien-suivi` peut revenir à `/suivi` dans `scripts/wix-composants.mjs`
+> — pas fait ici, c'est un choix de parcours.
 Chaque page Wix porte UN élément personnalisé dont le script est servi par Vercel depuis
 `main` (`https://natty-suivi.vercel.app/wix/…`) : accueil → `natty-accueil.js`,
 /entreprises → `natty-entreprises.js`, /mentions-legales → `natty-mentions.js`, et
