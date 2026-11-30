@@ -290,8 +290,14 @@ personne côté serveur.
   retiré du catalogue (`scripts/gen-plats.mjs`, `data/plats.*`) et de la carte des plats Wix ;
   l'ancien prix « 3 repas » (27 €) n'est plus accepté. CGV §2 et §2 bis réécrits (à relire).
   Le webhook traite toujours un paiement `unite` (rejeux Stripe, commandes antérieures
-  honorées). Reste côté Pablo : retirer `STRIPE_PRICE_UNITE` de Vercel, archiver les prix
-  10,50 € et 27 € dans Stripe.
+  honorées).
+  ⚠️ **LES PRIX UNITAIRES SONT GARDÉS** (décision d'Anatole, 30/11/2026) : ne PAS archiver les
+  prix Stripe 10,50 € et 27 €, ne PAS retirer `STRIPE_PRICE_UNITE` de Vercel. Ils seront
+  **recalculés** à partir des nouvelles recettes et du coût des ingrédients, revu avec un
+  meilleur fournisseur. Le code refuse déjà l'unité quelle que soit la variable : la garder
+  ne rouvre rien. Si l'offre revient, c'est un nouveau prix Stripe (un prix ne se modifie
+  pas) posé dans `STRIPE_PRICE_UNITE`, et le code de la session à l'unité est dans
+  l'historique git (avant le commit `61f8abf`).
 - Le panier vit en `sessionStorage` (`natty_commande`) : il survit à la connexion et à un
   paiement annulé.
 - **Stripe ne s'affiche pas dans un cadre** : depuis Wix, `window.top` part au paiement.
