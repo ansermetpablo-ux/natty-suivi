@@ -41,7 +41,8 @@ body{ padding-bottom: 120px; }
 .etapes li:not(.fait) button{ cursor: default; }
 
 /* Une fois / chaque semaine */
-.freq{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+/* Une seule formule depuis le 29/11/2026 : la carte prend toute la largeur. */
+.freq{ display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 8px; }
 .freq button{
   text-align: left; padding: 18px 18px 16px; border-radius: var(--r-md);
   background: var(--surface); border: 1.5px solid var(--line); color: var(--ink);
@@ -169,16 +170,12 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
     <div class="freq" role="group" aria-label="Fréquence">
       <button type="button" data-freq="abo" aria-pressed="true">
-        <span class="badge">−14 %</span>
         <b>Chaque semaine</b>
         <span class="prix">9,00 € <small>le plat</small></span>
-        <span>À partir de 3 plats par semaine · suivi nutritionniste inclus · sans engagement</span>
+        <span>À partir de 4 plats par semaine · suivi nutritionniste inclus · sans engagement</span>
       </button>
-      <button type="button" data-freq="unite" aria-pressed="false">
-        <b>Une seule fois</b>
-        <span class="prix">10,50 € <small>le plat</small></span>
-        <span>Une livraison, sans abonnement</span>
-      </button>
+      <!-- « Une seule fois » (10,50 €) retiré le 29/11/2026 : la commande à
+           l'unité est arrêtée, l'abonnement est la seule formule. -->
     </div>
     <p class="note" id="noteFreq"></p>
 
@@ -269,10 +266,11 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
      l'écran de Stripe montre le montant réel avant validation. Ces deux
      valeurs viennent du catalogue, le même que celui de la page d'accueil. */
   var CAT = window.NATTY_CATALOGUE || { plats: [], prix: {} };
-  var PRIX = { abo: (CAT.prix && CAT.prix.abonnement) || 9, unite: (CAT.prix && CAT.prix.unite) || 10.5 };
+  var PRIX = { abo: (CAT.prix && CAT.prix.abonnement) || 9 };
   var PLATS = (CAT.plats || []).filter(function (p) { return p.coherent !== false; });
-  // L'abonnement commence à 3 plats par semaine ; en dessous, c'est l'unité.
-  var LIMITES = { abo: { min: 3, max: 10, liste: null }, unite: { min: 4, max: 20 } };
+  // L'abonnement, seule formule depuis le 29/11/2026 : 4 à 10 plats par
+  // semaine. Les bornes sont relues dans GET /api/checkout au démarrage.
+  var LIMITES = { abo: { min: 4, max: 10, liste: null } };
   var JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'];
   var CP_IDF = /^(75|77|78|91|92|93|94|95)\d{3}$/;
   var CLE = 'natty_commande';
@@ -291,16 +289,14 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   function estNatif() { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
   var embarque = (function () { try { return window.top !== window.self; } catch (e) { return true; } })();
 
-  /* Le nombre de plats qu'on a le droit de commander dans la fréquence choisie.
-     Sans le prix « au plat » côté serveur, l'abonnement n'existe qu'en 3 ou 4. */
+  /* Le nombre de plats qu'on a le droit de commander. Sans le prix « au plat »
+     côté serveur, l'abonnement n'existe qu'en 4 (ancien prix à plat). */
   function nombreValide(n) {
     if (n < 1) return false;
-    if (etat.freq === 'unite') return n >= LIMITES.unite.min && n <= LIMITES.unite.max;
     var L = LIMITES.abo;
     return L.liste ? L.liste.indexOf(n) > -1 : (n >= L.min && n <= L.max);
   }
   function maxFreq() {
-    if (etat.freq === 'unite') return LIMITES.unite.max;
     return LIMITES.abo.liste ? Math.max.apply(null, LIMITES.abo.liste) : LIMITES.abo.max;
   }
 
@@ -319,7 +315,7 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     filtre = b.getAttribute('data-filtre'); dessinerFiltres(); dessinerPlats();
   });
   function dessinerPlats() {
-    var prix = etat.freq === 'abo' ? PRIX.abo : PRIX.unite;
+    var prix = PRIX.abo;
     var plein = nbPlats() >= maxFreq();
     // Les plats déjà choisis restent visibles quel que soit le filtre.
     $('plats').innerHTML = PLATS.filter(function (p) {
@@ -359,10 +355,9 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
       b.setAttribute('aria-pressed', String(b.getAttribute('data-freq') === etat.freq));
     });
     var L = LIMITES.abo;
-    $('noteFreq').textContent = etat.freq === 'abo'
-      ? (L.liste ? 'En abonnement : ' + L.liste.join(' ou ') + ' plats par semaine. Vous choisissez ceux de la première semaine ; les suivants avec votre nutritionniste. Résiliable à tout moment.'
-                 : 'En abonnement : de ' + L.min + ' à ' + L.max + ' plats par semaine. Vous choisissez ceux de la première semaine ; les suivants avec votre nutritionniste. Résiliable à tout moment.')
-      : 'De ' + LIMITES.unite.min + ' à ' + LIMITES.unite.max + ' plats, livrés en une fois.';
+    $('noteFreq').textContent = (L.liste ? 'En abonnement : ' + L.liste.join(' ou ') + ' plats par semaine.'
+                 : 'En abonnement : de ' + L.min + ' à ' + L.max + ' plats par semaine.')
+      + ' Vous choisissez ceux de la première semaine ; les suivants avec votre nutritionniste. Résiliable à tout moment.';
   }
 
   /* ── Étape 2 ─────────────────────────────────────────────────────── */
@@ -405,16 +400,16 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
   /* ── Étape 3 ─────────────────────────────────────────────────────── */
   function dessinerRecap() {
-    var n = nbPlats(), prix = etat.freq === 'abo' ? PRIX.abo : PRIX.unite;
+    var n = nbPlats(), prix = PRIX.abo;
     var lignes = PLATS.filter(function (p) { return etat.plats[p.id]; }).map(function (p) {
       return p.nom + ' × ' + etat.plats[p.id];
     }).join('<br>');
     var d = etat.jour ? prochaineDate(etat.jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
     $('recap').innerHTML =
         '<div class="l"><span>Plats <a class="modif" href="#" data-aller="1">modifier</a></span><span>' + lignes + '</span></div>'
-      + '<div class="l"><span>Formule</span><span>' + (etat.freq === 'abo' ? 'Chaque semaine, sans engagement' : 'Une seule livraison') + '</span></div>'
-      + '<div class="l"><span>Livraison <a class="modif" href="#" data-aller="2">modifier</a></span><span>' + (etat.freq === 'abo' ? 'À partir du ' : 'Le ') + d + '<br>' + adresseTexte() + '</span></div>'
-      + '<div class="l total"><span>Total</span><span>' + euros(n * prix) + (etat.freq === 'abo' ? ' / semaine' : '') + '</span></div>';
+      + '<div class="l"><span>Formule</span><span>Chaque semaine, sans engagement</span></div>'
+      + '<div class="l"><span>Livraison <a class="modif" href="#" data-aller="2">modifier</a></span><span>À partir du ' + d + '<br>' + adresseTexte() + '</span></div>'
+      + '<div class="l total"><span>Total</span><span>' + euros(n * prix) + ' / semaine</span></div>';
     var connecte = window.Natty && Natty.estConnecte();
     $('connexion').hidden = !!connecte;
     var suite = encodeURIComponent('offre.html?etape=3');
@@ -452,16 +447,14 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     try { window.scrollTo(0, 0); } catch (e) {}
   }
   function majBarre() {
-    var n = nbPlats(), prix = etat.freq === 'abo' ? PRIX.abo : PRIX.unite;
-    $('total').textContent = n ? n + (n > 1 ? ' plats · ' : ' plat · ') + euros(n * prix) + (etat.freq === 'abo' ? ' / sem.' : '') : '0 plat';
+    var n = nbPlats(), prix = PRIX.abo;
+    $('total').textContent = n ? n + (n > 1 ? ' plats · ' : ' plat · ') + euros(n * prix) + ' / sem.' : '0 plat';
     var msg = '', ok = etapeOk(etat.etape);
     if (etat.etape === 1) {
       if (!n) msg = 'Choisissez au moins un plat';
-      else if (!nombreValide(n)) msg = etat.freq === 'unite'
-        ? (n < LIMITES.unite.min ? 'À l\'unité dès ' + LIMITES.unite.min + ' plats — encore ' + (LIMITES.unite.min - n) + ' à choisir' : 'Jusqu\'à ' + maxFreq() + ' plats')
-        : (LIMITES.abo.liste ? 'Abonnement : ' + LIMITES.abo.liste.join(' ou ') + ' plats'
-          : (n < LIMITES.abo.min ? 'Abonnement dès ' + LIMITES.abo.min + ' plats — encore ' + (LIMITES.abo.min - n) + ' à choisir' : 'Jusqu\'à ' + maxFreq() + ' plats par semaine'));
-      else msg = etat.freq === 'abo' ? 'Livré chaque semaine' : 'Livré une fois';
+      else if (!nombreValide(n)) msg = LIMITES.abo.liste ? 'Abonnement : ' + LIMITES.abo.liste.join(' ou ') + ' plats'
+          : (n < LIMITES.abo.min ? 'Dès ' + LIMITES.abo.min + ' plats par semaine — encore ' + (LIMITES.abo.min - n) + ' à choisir' : 'Jusqu\'à ' + maxFreq() + ' plats par semaine');
+      else msg = 'Livré chaque semaine';
     } else if (etat.etape === 2) {
       msg = !etat.jour ? 'Choisissez un jour' : (!adresseValide() ? 'Complétez l\'adresse' : 'Livraison le ' + etat.jour);
     } else {
@@ -488,8 +481,8 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     btn.disabled = true; btn.textContent = 'Redirection vers le paiement…';
     var profil = Natty.profil() || {};
     var corps = {
-      mode: etat.freq === 'unite' ? 'unite' : 'abonnement',
-      quantite: n, repas: etat.freq === 'abo' ? n : undefined,
+      mode: 'abonnement',
+      quantite: n, repas: n,
       plats: Object.keys(etat.plats).map(function (id) { return { id: id, n: etat.plats[id] }; }),
       jourLivraison: etat.jour, adresse: adresseTexte(),
       dateLivraison: (function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(prochaineDate(etat.jour)),
@@ -522,7 +515,7 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
       if (st === 'annule') { toast('Paiement annulé'); return; }
       // Le récap de ce qui vient d'être payé (mes-commandes.html).
       try { sessionStorage.removeItem(CLE); } catch (e) {}
-      location.href = 'mes-commandes.html?nouvelle=1&type=' + (etat.freq === 'unite' ? 'unite' : 'abonnement');
+      location.href = 'mes-commandes.html?nouvelle=1&type=abonnement';
     });
   }
   function terminer() {
@@ -540,7 +533,9 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
       if (PLATS.some(function (p) { return p.id === id; })) etat.plats[id] = Math.max(1, etat.plats[id] || 0);
     });
   }
-  if (q.get('mode') === 'unite') etat.freq = 'unite';
+  // Commande à l'unité arrêtée (29/11/2026) : ?mode=unite est ignoré, et un
+  // panier gardé en sessionStorage avant l'arrêt repasse à l'abonnement.
+  etat.freq = 'abo';
   majFreq(); dessinerFiltres(); dessinerPlats();
   $('rue').value = etat.rue; $('complement').value = etat.complement; $('cp').value = etat.cp; $('ville').value = etat.ville;
   if (q.get('statut') === 'ok') terminer();
@@ -549,15 +544,10 @@ body.avec-nav .barre{ bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     aller(Number(q.get('etape')) || etat.etape || 1);
   }
 
-  // Ce que le serveur sait vendre aujourd'hui (unité, abonnement au plat).
+  // Ce que le serveur sait vendre aujourd'hui (abonnement au plat, bornes).
   fetch(Natty.API + '/api/checkout').then(function (r) { return r.json(); }).then(function (d) {
     if (d.repas && d.repas.liste) LIMITES.abo.liste = d.repas.liste;
-    else if (d.repas) { LIMITES.abo.min = Math.max(3, d.repas.min); LIMITES.abo.max = d.repas.max; }
-    if (d.uniteLimites) { LIMITES.unite.min = Math.max(4, d.uniteLimites.min); LIMITES.unite.max = d.uniteLimites.max; }
-    if (d.unite === false) {
-      document.querySelector('[data-freq="unite"]').hidden = true;
-      if (etat.freq === 'unite') etat.freq = 'abo';
-    }
+    else if (d.repas) { LIMITES.abo.min = Math.max(4, d.repas.min); LIMITES.abo.max = d.repas.max; }
     majFreq(); dessinerPlats(); majBarre();
   }).catch(function () {});
 
