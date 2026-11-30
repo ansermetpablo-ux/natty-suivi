@@ -469,9 +469,38 @@ function ecrireStaffSession(s){STAFF_SESSION=s;try{s?localStorage.setItem(STAFF_
 STAFF_SESSION=lireStaffSession();
 function jetonStaff(){return(STAFF_SESSION&&STAFF_SESSION.access_token)||SB_KEY}
 
-async function sb(path,options={}){
+/* ⚠️ LA SESSION D'ÉQUIPE SE RENOUVELLE (30/11/2026). Le jeton Supabase vit une
+   heure ; le CRM gardait le refresh_token sans jamais s'en servir. Passé ce
+   délai TOUT échouait en « JWT expired » (PGRST303) — lectures, et surtout
+   « Envoyer le mail de confirmation », qui répondait une erreur sans rien
+   envoyer. Trois filets, un seul endroit :
+   - toutes les minutes (et au retour sur l'onglet), si le jeton expire dans
+     moins de 10 min, on le renouvelle — c'est ce qui couvre les appels
+     directs à /api/* qui lisent `jetonStaff()` ;
+   - `sb()` renouvelle et rejoue UNE fois sur un PGRST303 ;
+   - le refresh_token est à usage unique : avant de le dépenser on relit la
+     session du localStorage, au cas où un autre onglet l'aurait déjà fait. */
+function expJeton(j){try{return JSON.parse(atob(String(j).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000||0}catch(e){return 0}}
+let RENOUV_EN_COURS=null;
+function renouvelerStaff(){
+ if(RENOUV_EN_COURS)return RENOUV_EN_COURS;
+ const enStock=lireStaffSession();
+ if(enStock&&expJeton(enStock.access_token)>expJeton(STAFF_SESSION&&STAFF_SESSION.access_token)){STAFF_SESSION=enStock;return Promise.resolve(true)}
+ if(!STAFF_SESSION||!STAFF_SESSION.refresh_token)return Promise.resolve(false);
+ RENOUV_EN_COURS=fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:STAFF_SESSION.refresh_token})})
+  .then(r=>r.json().then(d=>({ok:r.ok,d})).catch(()=>({ok:false,d:null})))
+  .then(({ok,d})=>{if(!ok||!d||!d.access_token)return false;ecrireStaffSession({access_token:d.access_token,refresh_token:d.refresh_token||STAFF_SESSION.refresh_token,user_id:STAFF_SESSION.user_id||(d.user&&d.user.id)||''});return true})
+  .catch(()=>false).finally(()=>{RENOUV_EN_COURS=null});
+ return RENOUV_EN_COURS;
+}
+function garderSessionFraiche(){if(STAFF_SESSION&&STAFF_SESSION.refresh_token&&expJeton(STAFF_SESSION.access_token)-Date.now()<10*60000)renouvelerStaff()}
+setInterval(garderSessionFraiche,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)garderSessionFraiche()});
+
+async function sb(path,options={},rejoue){
   const res=await fetch(SB_URL+'/rest/v1/'+path,{...options,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+jetonStaff(),'Content-Type':'application/json','Prefer':'return=representation',...(options.headers||{})}});
   const text=await res.text();
+  if(!res.ok&&!rejoue&&res.status===401&&/PGRST30[13]|JWT expired/i.test(text)&&await renouvelerStaff())return sb(path,options,true);
   if(!res.ok)throw new Error(text);
   return text?JSON.parse(text):[];
 }
