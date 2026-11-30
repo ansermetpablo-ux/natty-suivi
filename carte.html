@@ -12,8 +12,9 @@
   Natty — les deux chemins de commande (refonte du 29/11/2026).
 
   UN fichier, deux formules :
-    · Classique (carte.html) : besoins · formule (juste tester à 10,50 €,
-      ou abonnement à 9 € avec sa récurrence) · la carte · livraison · récap ;
+    · Classique (carte.html) : besoins · formule (abonnement à 9 €, et sa
+      récurrence) · la carte · livraison · récap. Pas de vente à l'unité :
+      arrêtée le 29/11/2026, api/checkout.js la refuse en 410 ;
     · Made For Me (carte.html?formule=madeforme, ou madeforme.html) :
       besoins · récurrence (10 € le plat) · la carte · le nutritionniste ·
       livraison · récap.
@@ -316,29 +317,30 @@
   var ICI = MFM ? 'carte.html?formule=madeforme' : 'carte.html';
   var CAT = window.NATTY_CATALOGUE || { plats: [], prix: {} };
   var PLATS = (CAT.plats || []).filter(function (p) { return p.coherent !== false; });
-  /* Les prix : 9 € l'abonnement, 10,50 € à l'unité, 10 € Made For Me. Le
-     serveur (api/checkout.js) refait le compte : ceux-ci ne servent qu'à
+  /* Les prix : 9 € Classique, 10 € Made For Me, toujours en abonnement — la
+     vente à l'unité est arrêtée (décision du 29/11/2026, api/checkout.js la
+     refuse en 410). Le serveur refait le compte : ceux-ci ne servent qu'à
      l'affichage. */
-  var PRIX = { abonnement: (CAT.prix && CAT.prix.abonnement) || 9, unite: (CAT.prix && CAT.prix.unite) || 10.5, mfm: 10 };
-  var LIM = { abonnement: [4, 10], unite: [4, 20] };   // api/checkout.js : REPAS_MAX 10, UNITE 4 à 20
+  var PRIX = { abonnement: (CAT.prix && CAT.prix.abonnement) || 9, mfm: 10 };
+  var LIM = [4, 10];   // api/checkout.js : REPAS_MIN 4, REPAS_MAX 10
   var CP_IDF = /^(75|77|78|91|92|93|94|95)\d{3}$/;
   var CRENEAUX = ['11h30 – 13h30', '12h – 14h', '18h – 20h', '19h – 21h'];
   var RECURRENCES = [[1, 'Chaque semaine', 'réglé chaque semaine'], [2, 'Toutes les 2 semaines', 'réglé toutes les 2 semaines'], [4, 'Tous les mois', 'réglé toutes les 4 semaines']];
   var ETAPES = MFM ? ['besoins', 'formule', 'carte', 'nutri', 'livraison', 'recap'] : ['besoins', 'formule', 'carte', 'livraison', 'recap'];
   var CLE = MFM ? 'natty_mfm' : 'natty_carte';
-  var etat = { i: 0, mode: MFM ? 'abonnement' : '', semaines: 1, plats: {}, nutri: '', rue: '', complement: '', cp: '', ville: '', date: '', creneau: '' };
+  var etat = { i: 0, mode: 'abonnement', semaines: 1, plats: {}, nutri: '', rue: '', complement: '', cp: '', ville: '', date: '', creneau: '' };
   var P = window.NattyPrepa, NUTRIS = null;
 
   function sauver() { try { sessionStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {} }
-  function lire() { try { var s = JSON.parse(sessionStorage.getItem(CLE) || 'null'); if (s) etat = Object.assign(etat, s); } catch (e) {} }
+  function lire() { try { var s = JSON.parse(sessionStorage.getItem(CLE) || 'null'); if (s) etat = Object.assign(etat, s); } catch (e) {} etat.mode = 'abonnement'; }
   function eur(n) { return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
   function nb(n) { return Math.round(n).toLocaleString('fr-FR'); }
   function nbPlats() { var t = 0; for (var k in etat.plats) t += etat.plats[k]; return t; }
   function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2800); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function prixPlat() { return MFM ? PRIX.mfm : etat.mode === 'unite' ? PRIX.unite : PRIX.abonnement; }
-  function lim() { return LIM[etat.mode === 'unite' ? 'unite' : 'abonnement']; }
-  function semainesFact() { return etat.mode === 'unite' ? 1 : etat.semaines; }
+  function prixPlat() { return MFM ? PRIX.mfm : PRIX.abonnement; }
+  function lim() { return LIM; }
+  function semainesFact() { return etat.semaines; }
   function total() { return nbPlats() * semainesFact() * prixPlat(); }
   function etape() { return ETAPES[etat.i]; }
 
@@ -399,32 +401,21 @@
 
   /* ── 2. La formule ─────────────────────────────────────────── */
   function peindreFormule() {
-    if (MFM) {
-      $('foTitre').textContent = 'Made For Me';
-      $('foSous').textContent = 'Vos plats, dosés gramme par gramme sur vos besoins, suivis par votre nutritionniste. ' + eur(PRIX.mfm) + ' le plat, en abonnement résiliable à tout moment.';
-      $('foChoix').innerHTML = '';
-    } else {
-      $('foSous').textContent = 'Essayez une fois, ou recevez vos plats chaque semaine.';
-      $('foChoix').innerHTML =
-        '<button type="button" class="fo" data-m="unite" aria-pressed="' + (etat.mode === 'unite') + '"><b>Juste tester</b><em>' + eur(PRIX.unite) + '</em><span>le plat · une seule livraison, de 4 à 20 plats, sans engagement</span></button>'
-        + '<button type="button" class="fo" data-m="abonnement" aria-pressed="' + (etat.mode === 'abonnement') + '"><b>Abonnement</b><em>' + eur(PRIX.abonnement) + '</em><span>le plat · livré chaque semaine, de 4 à 10 plats, résiliable à tout moment</span></button>';
-    }
-    $('foRec').hidden = etat.mode !== 'abonnement';
+    $('foTitre').textContent = MFM ? 'Made For Me' : 'Classique';
+    $('foSous').textContent = MFM
+      ? 'Vos plats, dosés gramme par gramme sur vos besoins, suivis par votre nutritionniste. ' + eur(PRIX.mfm) + ' le plat, de 4 à 10 plats par semaine, résiliable à tout moment.'
+      : 'Vos plats calibrés sur vos besoins, ' + eur(PRIX.abonnement) + ' le plat, de 4 à 10 plats par semaine, résiliable à tout moment.';
+    $('foChoix').innerHTML = '';
+    $('foRec').hidden = false;
     $('recurrence').innerHTML = RECURRENCES.map(function (r) { return '<button type="button" data-n="' + r[0] + '" aria-pressed="' + (etat.semaines === r[0]) + '">' + r[1] + '<small>' + r[2] + '</small></button>'; }).join('');
     $('recSomme').innerHTML = 'Vos plats arrivent <b>chaque semaine</b>. ' + (etat.semaines > 1 ? 'Vous réglez <b>' + etat.semaines + ' semaines d’un coup</b>, puis la formule se renouvelle toutes les ' + etat.semaines + ' semaines.' : 'Vous réglez semaine après semaine.');
   }
-  $('foChoix').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-m]'); if (!b) return;
-    etat.mode = b.getAttribute('data-m'); if (etat.mode === 'unite') etat.semaines = 1;
-    var L = lim(); var n = nbPlats(); if (n > L[1]) toast('Au plus ' + L[1] + ' plats : retirez-en ' + (n - L[1]) + ' à l’étape suivante');
-    sauver(); peindreFormule(); majBarre();
-  });
   $('recurrence').addEventListener('click', function (e) { var b = e.target.closest('[data-n]'); if (!b) return; etat.semaines = +b.getAttribute('data-n'); sauver(); peindreFormule(); majBarre(); });
 
   /* ── 3. La carte ───────────────────────────────────────────── */
   function dessinerCarte() {
     var L = lim();
-    $('carteSous').textContent = 'Choisissez de ' + L[0] + ' à ' + L[1] + ' plats' + (etat.mode === 'unite' ? '.' : ' par semaine.') + ' Chacun sera dosé sur vos besoins.';
+    $('carteSous').textContent = 'Choisissez de ' + L[0] + ' à ' + L[1] + ' plats par semaine. Chacun sera dosé sur vos besoins.';
     $('grille').innerHTML = PLATS.map(function (p) {
       var n = etat.plats[p.id] || 0;
       return '<article class="pm' + (n ? ' pris' : '') + '">'
@@ -522,11 +513,11 @@
     var nu = (NUTRIS || []).filter(function (x) { return x.id === etat.nutri; })[0];
     var rec = RECURRENCES.filter(function (r) { return r[0] === etat.semaines; })[0];
     var L = [
-      ['Formule', MFM ? 'Made For Me · ' + eur(PRIX.mfm) + ' le plat' : etat.mode === 'unite' ? 'Juste tester · ' + eur(PRIX.unite) + ' le plat' : 'Abonnement · ' + eur(PRIX.abonnement) + ' le plat'],
+      ['Formule', MFM ? 'Made For Me · ' + eur(PRIX.mfm) + ' le plat' : 'Classique · ' + eur(PRIX.abonnement) + ' le plat'],
       ['Vos plats', plats],
       ['Chaque plat', '≈ ' + nb(B.plat.k) + ' kcal · ' + B.plat.p + ' g de protéines']
     ];
-    if (etat.mode !== 'unite') L.push(['Récurrence', 'Livré chaque semaine · ' + (rec ? rec[2] : '')]);
+    L.push(['Récurrence', 'Livré chaque semaine · ' + (rec ? rec[2] : '')]);
     if (MFM) L.push(['Nutritionniste', nu ? esc(nu.nom) : 'Attribué après la commande']);
     L.push(['Première livraison', d + (etat.creneau ? ', ' + etat.creneau : '')]);
     L.push(['Adresse', adresseValide() ? esc(adresseTexte()) : '—']);
@@ -546,7 +537,7 @@
   /* ── La navigation ─────────────────────────────────────────── */
   function etapeOk(e) {
     var n = nbPlats(), L = lim();
-    if (e === 'formule') return !!etat.mode;
+    if (e === 'formule') return !!etat.semaines;
     if (e === 'carte') return n >= L[0] && n <= L[1];
     if (e === 'nutri') return !!etat.nutri;
     if (e === 'livraison') return livraisonOk();
@@ -574,8 +565,8 @@
   function majBarre() {
     var e = etape(), n = nbPlats(), L = lim(), m = '';
     if (e === 'besoins') m = 'Vos portions sont calculées sur ces besoins';
-    else if (e === 'formule') m = etat.mode ? (etat.mode === 'unite' ? 'Une livraison, sans engagement' : 'Livré chaque semaine') : 'Choisissez une formule';
-    else if (e === 'carte') m = n < L[0] ? '<b>' + n + ' plat' + (n > 1 ? 's' : '') + '</b> — encore ' + (L[0] - n) + ' à choisir' : n > L[1] ? 'Au plus ' + L[1] + ' plats' : '<b>' + n + ' plats</b> · ' + eur(n * prixPlat()) + (etat.mode === 'unite' ? '' : ' la semaine');
+    else if (e === 'formule') m = 'Livré chaque semaine, résiliable à tout moment';
+    else if (e === 'carte') m = n < L[0] ? '<b>' + n + ' plat' + (n > 1 ? 's' : '') + '</b> — encore ' + (L[0] - n) + ' à choisir' : n > L[1] ? 'Au plus ' + L[1] + ' plats' : '<b>' + n + ' plats</b> · ' + eur(n * prixPlat()) + ' la semaine';
     else if (e === 'nutri') m = etat.nutri ? 'Votre nutritionniste est choisi' : 'Choisissez votre nutritionniste';
     else if (e === 'livraison') m = horsZone() ? 'Adresse hors zone de livraison' : !adresseValide() ? 'Adresse de livraison' : !dateValide() ? 'Choisissez une date' : !etat.creneau ? 'Choisissez un créneau' : 'Livraison le ' + new Date(etat.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
     else m = !livraisonOk() ? 'Adresse et date à renseigner' : !$('cgv').checked ? 'Acceptez les conditions' : 'Paiement sécurisé par Stripe';
@@ -600,7 +591,7 @@
     var profil = Natty.profil() || {};
     var d = new Date(etat.date + 'T12:00:00');
     var corps = {
-      mode: etat.mode === 'unite' ? 'unite' : 'abonnement', repas: n, quantite: n, semaines: semainesFact(),
+      mode: 'abonnement', repas: n, quantite: n, semaines: semainesFact(),
       formule: MFM ? 'madeforme' : 'classique',
       plats: Object.keys(etat.plats).map(function (id) { return { id: id, n: etat.plats[id] }; }),
       jourLivraison: d.toLocaleDateString('fr-FR', { weekday: 'long' }), dateLivraison: etat.date,

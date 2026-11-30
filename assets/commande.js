@@ -225,8 +225,10 @@ var NattyCommande = (function () {
       etat.cmd = (c && c.length) ? c[0] : null;
     } catch (e) { etat.cmd = null; }
 
-    /* L'achat à l'unité n'existe que si un prix Stripe est configuré, et cette
-       information ne vit que sur le serveur (`STRIPE_PRICE_UNITE`).
+    /* La commande à l'unité est ARRÊTÉE (29/11/2026) : `GET /api/checkout`
+       répond toujours `unite:false`, donc le bouton ne s'affiche plus.
+       On garde la lecture pour une raison : une version de l'app installée
+       AVANT cet arrêt la fait aussi, et c'est ce booléen qui la tient fermée.
        ⚠️ On DEMANDE plutôt que de supposer : afficher « Commander à l'unité »
        sans prix configuré mènerait à un écran qui refuse au moment de payer —
        le pire endroit pour apprendre qu'une option n'existe pas. La route ne
@@ -396,8 +398,8 @@ var NattyCommande = (function () {
       var b = ev.target.closest('[data-go]');
       if (!b) return;
       // Le mode voyage en paramètre : offre.html est le seul écran de paiement.
-      Natty.goto(b.getAttribute('data-go') === 'unite'
-        ? 'offre.html?mode=unite' : 'offre.html');
+      // L'unité est arrêtée : tout bouton mène à l'abonnement.
+      Natty.goto('offre.html');
     });
   }
 

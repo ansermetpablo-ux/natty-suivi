@@ -146,10 +146,10 @@ const CATEGORIES = {
   bien:  { label:"Bien-être",      promesse:"L'équilibre au quotidien" }
 };
 
-/* Prix — 10,50 € à l'unité depuis le 12/10/2026 (12,50 € décidé le 29/09
-   n'a jamais été appliqué) : c'est le prix que Stripe facture
-   (STRIPE_PRICE_UNITE), que les CGV et offre.html annoncent. */
-const PRIX = { unite: 10.5, abonnement: 9 };
+/* Prix — 9 € le plat, en abonnement (STRIPE_PRICE_ABO). La commande à
+   l'unité (10,50 €) est arrêtée depuis le 29/11/2026 : son prix ne figure
+   plus au catalogue, pour qu'aucun écran ne puisse l'annoncer. */
+const PRIX = { abonnement: 9 };
 
 /* ── Rendements ────────────────────────────────────────────────
    Part réellement comestible d'un ingrédient pesé tel qu'il est écrit sur
@@ -368,7 +368,7 @@ const plats = VENTE.map(v => {
     categorie_label: CATEGORIES[v.cat].label,
     description: v.desc,
     photo: `img/plats/${v.id}.webp`,
-    prix: { unite: PRIX.unite, abonnement: PRIX.abonnement },
+    prix: { abonnement: PRIX.abonnement },
     portion_reference_g: portion,
     pour_100g: pour100,
     nutrition,
