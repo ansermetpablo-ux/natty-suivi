@@ -489,6 +489,11 @@ si le résultat a été vu (`S.bilan`). Sans session → `login.html?suite=compt
   La vraie vérification est faite par compte.html.
 - `login.html` : `SUITE_OK` accepte compte, madeforme, preparation, plan ; connecté depuis le
   site, on arrive sur compte.html.
+- **« Mon suivi » et « Mon profil » ne font plus qu'un** (30/11/2026, demande de Pablo) : le
+  lien « Mon suivi » a quitté le menu de l'accueil, des entreprises et des mentions ; il reste
+  « Me connecter », qui mène à compte.html et devient « Mon profil » une fois connecté.
+- Photo de la carte Made For Me : `img/accueil/madeforme.webp` (fournie par Pablo, fond blanc
+  retiré, posée sur du noir), distincte de celle de Classique.
 
 **Les deux commandes (`carte.html`, `madeforme.html` → `carte.html?formule=madeforme`)** :
 - **Porte** : connexion puis profil + objectif, sinon un écran qui y envoie avec `suite=`.

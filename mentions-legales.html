@@ -50,8 +50,7 @@
       <a href="nouveau.html#plats">Nos plats</a>
       <a href="nouveau.html#tarifs">Tarifs</a>
       <a href="entreprises.html">Entreprises</a>
-      <a href="https://natty-suivi.vercel.app/login.html">Mon suivi</a>
-      <a href="https://natty-suivi.vercel.app/mes-commandes.html">Me connecter</a>
+      <a id="lienCompte" href="https://natty-suivi.vercel.app/compte.html">Me connecter</a>
     </nav>
     <button class="theme-btn" id="themeBtn" aria-label="Changer de thème">
       <svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
@@ -152,5 +151,24 @@
 })();
 </script>
 
+<script>
+/* « Me connecter » devient « Mon profil » une fois connecté (29/11/2026).
+   Le site Wix ne peut pas lire la session de Vercel : les pages du compte
+   renvoient ici avec #natty-connecte=<prénom> (ou #natty-deconnecte), un
+   indice d'AFFICHAGE gardé sur le site. La vraie session est vérifiée par
+   compte.html, qui renvoie se connecter si elle manque. */
+(function () {
+  var a = document.getElementById('lienCompte'); if (!a) return;
+  var p = null;
+  try {
+    var h = location.hash || '', m = h.match(/natty-connecte=([^&]*)/);
+    if (m) localStorage.setItem('natty-connecte', decodeURIComponent(m[1]) || '1');
+    if (/natty-deconnecte/.test(h)) localStorage.removeItem('natty-connecte');
+    if (m || /natty-deconnecte/.test(h)) history.replaceState(null, '', location.pathname + location.search);
+    p = localStorage.getItem('natty-connecte') || (localStorage.getItem('natty_session') ? '1' : null);
+  } catch (e) {}
+  if (p) a.textContent = 'Mon profil';
+})();
+</script>
 </body>
 </html>
