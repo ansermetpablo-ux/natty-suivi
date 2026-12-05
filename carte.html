@@ -41,6 +41,7 @@
   .ct-tete .wrap{ display: flex; align-items: center; gap: 18px; min-height: 64px; }
   .ct-tete .wordmark{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: .3em; font-size: 1rem; margin-right: auto; }
   .ct-profil{ font-size: .82rem; color: var(--gris); text-decoration: underline; text-underline-offset: 4px; }
+  .ct-tete:has(.ct-pas[hidden]){ display: none; }
   .ct-profil[hidden], .ct-barre[hidden], .ct-pas[hidden], .ct-porte[hidden]{ display: none; }
   .ct-pas{ display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
   .ct-pas li{ width: 26px; height: 3px; background: rgba(255,255,255,.16); transition: background .4s; }
@@ -219,8 +220,6 @@
 <body>
 <header class="ct-tete">
   <div class="wrap">
-    <a class="wordmark" href="https://www.natty-nutrition.com/">NATTY</a>
-    <a class="ct-profil" href="compte.html" id="lienProfil" hidden>Mon profil</a>
     <ol class="ct-pas" id="pas" aria-label="Étapes"></ol>
   </div>
 </header>
@@ -305,6 +304,7 @@
 <script>window.NATTY_PREPA_SANS_SCENE = true;</script>
 <script src="/data/plats.js"></script>
 <script src="/assets/core.js"></script>
+<script src="/assets/menu-site.js"></script>
 <script src="/assets/prepa-compte.js"></script>
 <script src="/assets/preparation.js"></script>
 <script>
@@ -612,7 +612,6 @@
     lire();
     if (Q.get('statut') === 'annule') toast('Paiement annulé — votre commande est gardée');
     try { await Promise.race([window.NattyPrepaPret, new Promise(function (r) { setTimeout(r, 2500); })]); } catch (e) {}
-    if (Natty.estConnecte()) $('lienProfil').hidden = false;
     if (porte()) return;
     ['rue', 'complement', 'cp', 'ville'].forEach(function (k) { if (etat[k]) $(k).value = etat[k]; });
     var k = ETAPES.indexOf(Q.get('etape'));

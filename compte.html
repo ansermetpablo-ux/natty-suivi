@@ -47,7 +47,7 @@ button, input{ font: inherit; color: inherit; }
 button{ background: none; border: 0; padding: 0; cursor: pointer; }
 a{ color: inherit; }
 .col{ max-width: 620px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top, 0px)) 22px 90px; }
-.tete{ display: flex; align-items: center; justify-content: space-between; height: 44px; }
+.tete{ display: flex; align-items: center; justify-content: flex-end; height: 44px; }
 .marque{ font-weight: 600; letter-spacing: .32em; font-size: .9rem; text-decoration: none; }
 .lien{ font-size: .86rem; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
 .attente{ min-height: 60vh; display: flex; align-items: center; justify-content: center; color: var(--muted); }
@@ -110,13 +110,13 @@ h2{ font-size: .76rem; font-weight: 500; letter-spacing: .14em; text-transform: 
 <body>
 <div class="col">
   <header class="tete">
-    <a class="marque" id="site" href="https://www.natty-nutrition.com/">NATTY</a>
     <button class="lien" id="deco" type="button" hidden>Me déconnecter</button>
   </header>
   <main id="page"><div class="attente">Chargement…</div></main>
 </div>
 <script>window.NATTY_PREPA_SANS_SCENE = true;</script>
 <script src="assets/core.js"></script>
+<script src="assets/menu-site.js"></script>
 <script src="assets/prepa-compte.js"></script>
 <script src="assets/preparation.js"></script>
 <script>

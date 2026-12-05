@@ -32,7 +32,8 @@
   .pl-barre{ position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--filet); }
   .pl-barre .wrap{ display: flex; align-items: center; gap: 10px; min-height: 60px; flex-wrap: wrap; padding: 8px 0; }
   .pl-marque{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: .3em; font-size: .95rem; text-decoration: none; margin-right: auto; }
-  .pl-outils{ display: flex; gap: 8px; flex-wrap: wrap; }
+  .pl-outils{ display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .pl-barre:has(.pl-outils[hidden]){ display: none; }
   .pl-outils[hidden]{ display: none; }
   .pl-btn{ border: 1px solid var(--encre); background: transparent; color: var(--encre); border-radius: 999px; padding: 9px 16px; font-size: .82rem; font-weight: 500; }
   .pl-btn.plein{ background: var(--encre); color: #fff; }
@@ -128,7 +129,6 @@
 <body>
 <div class="pl-barre">
   <div class="wrap">
-    <a class="pl-marque" href="https://www.natty-nutrition.com/">NATTY</a>
     <div class="pl-outils" id="outils" hidden>
       <button type="button" class="pl-btn" id="prefs">Préférences</button>
       <button type="button" class="pl-btn" id="pdfBlanc">PDF blanc</button>
@@ -142,6 +142,7 @@
 <script src="/data/plats.js"></script>
 <script src="/assets/decouverte.js"></script>
 <script src="/assets/core.js"></script>
+<script src="/assets/menu-site.js"></script>
 <script src="/assets/prepa-compte.js"></script>
 <script src="/assets/preparation.js"></script>
 <script src="/assets/plan.js"></script>

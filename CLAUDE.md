@@ -509,6 +509,12 @@ si le résultat a été vu (`S.bilan`). Sans session → `login.html?suite=compt
 - **« Mon suivi » et « Mon profil » ne font plus qu'un** (30/11/2026, demande de Pablo) : le
   lien « Mon suivi » a quitté le menu de l'accueil, des entreprises et des mentions ; il reste
   « Me connecter », qui mène à compte.html et devient « Mon profil » une fois connecté.
+- **Le menu du site sur les pages du compte** (05/12/2026, `assets/menu-site.js`) : compte.html,
+  carte.html et plan.html, servies par Vercel hors de Wix, n'avaient qu'un logo. Elles portent
+  la barre noire de l'accueil : Accueil, Entreprises, Me connecter / Mon profil, Commander. Classes
+  `nms-` ; la barre défile avec la page, car carte et plan ont leur propre barre collée en haut. Rien
+  n'est posé dans un cadre (dans Wix, `<natty-app>` montre déjà le menu). Les liens vers le site
+  portent `#natty-connecte`. Le questionnaire garde sa barre de progression seule.
 - Photo de la carte Made For Me : `img/accueil/madeforme.webp` (fournie par Pablo, fond blanc
   retiré, posée sur du noir), distincte de celle de Classique.
 
