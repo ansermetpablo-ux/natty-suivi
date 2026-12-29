@@ -16,7 +16,7 @@
       récurrence) · la carte · livraison · récap. Pas de vente à l'unité :
       arrêtée le 29/11/2026, api/checkout.js la refuse en 410 ;
     · Made For Me (carte.html?formule=madeforme, ou madeforme.html) :
-      besoins · récurrence (10 € le plat) · la carte · le nutritionniste ·
+      besoins · récurrence (12 € le plat) · la carte · le nutritionniste ·
       livraison · récap.
 
   ⚠️ LA PORTE : on ne commande qu'avec un compte ET le profil et l'objectif
@@ -317,11 +317,11 @@
   var ICI = MFM ? 'carte.html?formule=madeforme' : 'carte.html';
   var CAT = window.NATTY_CATALOGUE || { plats: [], prix: {} };
   var PLATS = (CAT.plats || []).filter(function (p) { return p.coherent !== false; });
-  /* Les prix : 9 € Classique, 10 € Made For Me, toujours en abonnement — la
+  /* Les prix : 9 € Classique, 12 € Made For Me, toujours en abonnement — la
      vente à l'unité est arrêtée (décision du 29/11/2026, api/checkout.js la
      refuse en 410). Le serveur refait le compte : ceux-ci ne servent qu'à
      l'affichage. */
-  var PRIX = { abonnement: (CAT.prix && CAT.prix.abonnement) || 9, mfm: 10 };
+  var PRIX = { abonnement: (CAT.prix && CAT.prix.abonnement) || 9, mfm: 12 };
   var LIM = [4, 10];   // api/checkout.js : REPAS_MIN 4, REPAS_MAX 10
   var CP_IDF = /^(75|77|78|91|92|93|94|95)\d{3}$/;
   var CRENEAUX = ['11h30 – 13h30', '12h – 14h', '18h – 20h', '19h – 21h'];

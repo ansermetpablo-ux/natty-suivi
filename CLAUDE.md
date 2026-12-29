@@ -347,8 +347,8 @@ ont quitté l'accueil ; `.ac-cta` / `.brille` restent pour `carte.html`.
   `?but=perf&discipline=…`. Lu dans `demarrer()`, n'écrase JAMAIS une réponse déjà donnée.
   Classique → carte.html, Made For Me → madeforme.html (la plaque entière est le lien).
   « Commander » → `#tarifs` (accueil) ou carte.html (`menu-site.js`), plus offre.html.
-- 🔴 **Prix Made For Me : la maquette dit 12 €, la page affiche 10 €**, ce que facture
-  `api/checkout.js`. À changer ensemble : checkout.js, `PRIX.mfm` de carte.html, l'accueil.
+- **Prix Made For Me : 12 €** (Pablo, 29/12/2026 ; 10 € auparavant), fixé par
+  `api/checkout.js` (1200 centimes). À changer ensemble : checkout.js, `PRIX.mfm` de carte.html, l'accueil.
 - **Plats** : les photos de la maquette ne correspondent à aucun plat de `data/plats.js` ; donc ni
   macros ni « Ajouter », le bouton mène à la carte.
 - **Épreuves** : écrites, pas de logos officiels (marques). Boxe : Championnats de France, Les
@@ -552,7 +552,7 @@ si le résultat a été vu (`S.bilan`). Sans session → `login.html?suite=compt
 - **Made For Me** : besoins · récurrence · carte · **nutritionniste** (plaques de métal,
   `nutritionnistes?actif=eq.true`, recommandé selon l'objectif ; rangé dans
   `onboarding.nutritionniste_id`) · livraison · récap. `formule: 'madeforme'` →
-  `api/checkout.js` facture **10 € le plat** par `price_data` sur le produit de
+  `api/checkout.js` facture **12 € le plat** par `price_data` sur le produit de
   `STRIPE_PRICE_ABO` (ou `STRIPE_PRICE_MFM` s'il est posé) ; le webhook écrit
   `abonnements.formule = madeforme_<n>_repas`.
 - **Récap animé** ligne à ligne ; le paiement reste bloqué sans adresse IDF, date à J+7 et

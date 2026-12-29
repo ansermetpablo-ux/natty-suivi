@@ -150,10 +150,10 @@ export default async function handler(req, res) {
     livraison.retour = retourSite;
     // La page de l'app d'où part la commande : un paiement annulé y revient.
     livraison.depuis = ['carte', 'madeforme'].indexOf(body.depuis) >= 0 ? body.depuis : 'offre';
-    /* Made For Me (29/11/2026) : 10 € le plat, abonnement seulement. Le
+    /* Made For Me (29/11/2026) : 12 € le plat depuis le 29/12/2026, abonnement seulement. Le
        montant est fixé ICI, jamais pris du client ; il réutilise le produit
        de l'abonnement au plat (STRIPE_PRICE_ABO) via `price_data`.
-       🔄 Aucun prix Stripe à 10 € n'existe : en créer un et le poser en
+       🔄 Aucun prix Stripe à 12 € n'existe : en créer un et le poser en
        STRIPE_PRICE_MFM rendrait le libellé propre sur le reçu. */
     const madeForMe = body.formule === 'madeforme';
     const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
@@ -263,7 +263,7 @@ export default async function handler(req, res) {
     return await creerSession({
       res, STRIPE_SECRET_KEY, token, userId, plateforme, livraison,
       formule: madeForMe ? 'madeforme' : 'classique',
-      prixUnitaire: madeForMe && !process.env.STRIPE_PRICE_MFM ? 1000 : null,
+      prixUnitaire: madeForMe && !process.env.STRIPE_PRICE_MFM ? 1200 : null,
       priceId: madeForMe ? (process.env.STRIPE_PRICE_MFM || PRIX_ABO) : (PRIX_ABO || LEGACY[n]),
       /* La quantité Stripe = plats × semaines (chemin au plat), ou semaines
          (chemin historique, où le prix porte déjà les 3 ou 4 repas). */
