@@ -1501,6 +1501,14 @@ function brancherResultat(el) {
 /* ─── Démarrage : on reprend où l'on s'était arrêté ───────────── */
 function demarrer() {
   var Q = new URLSearchParams(location.search), sec = Q.get('section');
+  /* L'accueil arrive avec l'objectif déjà choisi (?but=perdre|prendre|perf,
+     &discipline=combat…). Une réponse déjà donnée n'est jamais écrasée. */
+  var but0 = BUTS.filter(function (b) { return b.id === Q.get('but'); })[0];
+  if (but0 && !S.but) {
+    S.but = but0.id; S.objectif = but0.obj;
+    if (but0.id === 'perf' && !S.discipline && DISCIPLINES.some(function (d) { return d.id === Q.get('discipline'); })) S.discipline = Q.get('discipline');
+    garder();
+  }
   var l0 = parcours();
   var depart = Math.min(S.pas || 0, l0.length - 1);
   if (sec && SECTIONS[sec] && l0.indexOf(SECTIONS[sec]) >= 0) depart = l0.indexOf(SECTIONS[sec]);

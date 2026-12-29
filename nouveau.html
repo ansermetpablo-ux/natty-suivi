@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-theme="dark" style="--bg:#000;--surface:#0A0A0C">
+<html lang="fr" data-theme="light" style="--bg:#fff;--surface:#fff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,182 +14,179 @@
 <meta property="og:url" content="https://www.natty-nutrition.com/">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0E0E11" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#F7F4F2">
 <link rel="apple-touch-icon" href="/natty-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/natty-favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/natty-favicon-16.png">
 <link rel="manifest" href="/manifest.json">
 <!--
   ════════════════════════════════════════════════════════════════
-  Natty — page d'accueil, refonte v2 (28/11/2026) : noir, cinématique
+  Natty — page d'accueil, DA claire du 29/12/2026 (maquette de Pablo)
 
-  Les valeurs nutritionnelles viennent de data/plats.js (gen-plats.mjs,
-  Ciqual 2020). Elles ne sont pas validées : seules les valeurs POUR
-  100 g sont affichées, avec leur source. Les quantités par plat ne le
-  sont plus (12/10/2026) : elles sont calculées pour chaque abonné à
-  l'inscription, un cadenas l'explique et mène à la création de compte.
+  Aucune valeur nutritionnelle ici : les quantités sont calculées pour
+  chaque abonné, et les plats se choisissent sur carte.html.
 
   Cette page est aussi la source des composants Wix : build-wix.mjs la
   transforme en <natty-accueil>. Aucune classe .tbd ne doit y rester.
 
   Cible de déploiement : dépôt natty-suivi, à la racine.
-  Images : img/plats/*.webp, img/hero.webp
+  Images : img/accueil/*.webp
   ════════════════════════════════════════════════════════════════
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Archivo:wdth,wght@125,700;125,800;125,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Archivo:wdth,wght@100,900;125,400;125,700;125,800;125,900&display=swap">
 
 <link rel="stylesheet" href="css/natty.css">
 
 </head>
 <body>
-<header class="nav nav-noir" id="nav">
+<header class="nav nav-clair" id="nav">
   <div class="wrap nav-in">
     <a class="wordmark" href="#top">NATTY</a>
     <nav class="nav-links">
+      <a href="#plats">Nos plats</a>
       <a href="#tarifs">Les formules</a>
       <a href="#fonctionnement">Le fonctionnement</a>
-      <a href="#objectif">Votre objectif</a>
       <a href="entreprises.html">Entreprises</a>
       <a id="lienCompte" href="https://natty-suivi.vercel.app/compte.html">Me connecter</a>
     </nav>
-    <a class="btn primary sm brille" href="https://natty-suivi.vercel.app/offre.html">Commander</a>
+    <a class="btn primary sm" href="#tarifs">Commander</a>
   </div>
 </header>
 
-<main id="top">
+<main id="top" class="na">
 
-  <!-- ═══ OUVERTURE (28/11/2026) ═════════════════════════
-       À l'arrivée : un écran noir, le titre qui s'écrit lettre à lettre,
-       puis le noir s'efface sur la vidéo. La vidéo enchaîne découpe,
-       HYROX, le chef, un autre sport et la papillote, en boucle
-       (video/accueil.mp4 en paysage, accueil-portrait.mp4 sur un écran
-       en hauteur : les plans de sport sont tournés à la verticale).
-       Sans script, ou avec prefers-reduced-motion, l'écran final s'affiche
-       directement ; un filet CSS le force au bout de 7 s quoi qu'il arrive. -->
-  <section class="ouverture intro" id="ouverture" aria-label="Natty">
-    <video class="ouverture-video" id="ouvVideo" poster="img/accueil-fond.webp"
-           autoplay muted loop playsinline preload="auto" aria-hidden="true">
-      <source src="video/accueil-portrait.mp4" type="video/mp4" media="(max-aspect-ratio: 4/5)">
-      <source src="video/accueil.mp4" type="video/mp4">
-    </video>
-    <div class="ouverture-voile"></div>
-    <div class="ouverture-noir" aria-hidden="true"></div>
-    <div class="wrap ouverture-in">
-      <h1 id="ouvTitre">Repas<br>performants</h1>
-      <span class="ouverture-trait" aria-hidden="true"></span>
-      <p class="ouverture-sous">Livrés chaque semaine pour vous accompagner<br>dans votre préparation.</p>
-    </div>
-    <button class="ouverture-pause" id="ouvPause" type="button" aria-label="Mettre la vidéo en pause">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-    </button>
-  </section>
-
-  <!-- ═══ LA NUTRITION GASTRONOMIQUE ═════════════════════
-       Noir pur. La citation s'allume mot à mot au fil du défilement ; le
-       reste sort du noir à son tour (data-rv). -->
-  <section class="ac-nutri" id="plats">
-    <div class="wrap ac-nutri-grid">
-      <div class="ac-nutri-txt">
-        <h2 class="ac-titre" data-rv>La nutrition<br>gastronomique</h2>
-        <figure class="ac-cit" id="citation">
-          <img class="ac-cit-buste" src="img/accueil/buste.webp" alt="Buste d'Aristote" width="560" height="560" loading="lazy">
-          <div class="ac-cit-corps">
-            <b class="ac-cit-nom">Aristote</b>
-            <blockquote id="citTexte">Le plaisir dans le métier met la perfection dans l'ouvrage.</blockquote>
-            <figcaption><span class="ac-cit-trait" aria-hidden="true"></span>Éthique à Nicomaque</figcaption>
-          </div>
-        </figure>
-        <p class="ac-texte" data-rv>Un objectif ne s'atteint jamais aussi bien que lorsqu'on prend plaisir à le poursuivre. Natty réunit la rigueur de la nutrition sportive et l'exigence de la gastronomie&nbsp;: des plats de chef, dosés sur vos besoins, pour que chaque repas serve votre préparation.</p>
-      </div>
-      <div class="ac-mosaique" data-rv>
-        <img class="m1" src="img/accueil/sauce.webp" alt="Pièce de bœuf nappée de sauce" width="760" height="1140" loading="lazy">
-        <img class="m2" src="img/accueil/agneau.webp" alt="Souris d'agneau, purée et carottes glacées" width="640" height="830" loading="lazy">
-        <img class="m3" src="img/accueil/athlete.webp" alt="Un athlète de dos, dans la lumière" width="640" height="796" loading="lazy">
-      </div>
+  <!-- ═══ OUVERTURE ═══ -->
+  <section class="na-ouv">
+    <img class="na-ouv-fond" src="img/accueil/fond-clair.webp" alt="" width="1600" height="900">
+    <img class="na-ouv-plat" src="img/accueil/bol-sauce.webp" alt="Une sauce dorée versée sur une salade composée et du thon mi-cuit" width="714" height="1016">
+    <div class="na-ouv-txt">
+      <h1>Repas<br>performants</h1>
+      <p>Livrés chaque semaine pour vous accompagner dans votre préparation.</p>
+      <a class="na-noir" href="#tarifs">Commander maintenant</a>
     </div>
   </section>
 
-  <!-- ═══ LES FORMULES (28/11/2026) ════════════════════
-       Section noire. Au défilement, une lumière la balaie et découvre les
-       éléments un à un ; les deux cartes sont des plaques de métal noir
-       dont le reflet glisse avec le défilement et qui s'inclinent vers la
-       souris. Les variables (--lx, --ly, --l, --sx, --rx, --ry…) sont
-       posées par le script « Formules », jamais par une animation : une
-       page qui ne peint pas garde ainsi un état lisible. -->
-  <section id="tarifs" class="formules">
-    <div class="formules-lum" aria-hidden="true"></div>
-    <div class="wrap">
-      <span class="ac-separateur" data-lum aria-hidden="true"></span>
-      <h2 class="ac-titre formules-titre" data-lum>Les formules</h2>
+  <!-- ═══ LES TROIS OBJECTIFS ═══
+       Survol (ou premier tap) : le panneau devient le héros, les deux autres
+       glissent. Le clic mène au questionnaire, objectif déjà choisi, puis à
+       la commande (?but=, assets/preparation.js). -->
+  <section class="obj" id="objectifs" aria-label="Votre objectif">
+    <a class="obj-p obj-0" href="https://natty-suivi.vercel.app/preparation.html?but=prendre&amp;suite=carte.html">
+      <img class="obj-fond" src="img/accueil/fond-masse.webp" alt="" width="1400" height="1008">
+      <span class="obj-sujet"><img src="img/accueil/corps-masse.webp" alt="Un homme torse nu soulève un haltère" width="397" height="1373"></span>
+      <span class="obj-nom"><span><b>Prise de<br>masse</b><small>Ultra protéiné</small></span></span>
+      <span class="obj-desc"><span><p>Assez de calories et de protéines pour construire du muscle, sans compter ni cuisiner. Vos portions suivent votre poids et vos séances.</p><span class="obj-cta">Prendre du muscle<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></span>
+    </a>
+    <a class="obj-p obj-1" href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;suite=madeforme.html">
+      <img class="obj-fond" src="img/accueil/fond-performance.webp" alt="" width="1400" height="1008">
+      <span class="obj-sujet"><img src="img/accueil/corps-performance.webp" alt="Un coureur en haut rouge, mains sur les hanches" width="350" height="943"></span>
+      <span class="obj-nom"><span><b>Performance</b><small>Voir les menus</small></span></span>
+      <span class="obj-desc"><span><p>Des menus calés sur votre entraînement&nbsp;: les glucides avant l’effort, les protéines après, et un nutritionniste qui ajuste jusqu’au jour&nbsp;J.</p><span class="obj-cta">Préparer ma performance<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></span>
+    </a>
+    <a class="obj-p obj-2" href="https://natty-suivi.vercel.app/preparation.html?but=perdre&amp;suite=carte.html">
+      <img class="obj-fond" src="img/accueil/fond-perte.webp" alt="" width="1400" height="1008">
+      <span class="obj-sujet"><img src="img/accueil/corps-perte.webp" alt="Une femme en tenue de sport prune" width="416" height="1105"></span>
+      <span class="obj-nom"><span><b>Perte de<br>poids</b><small>Voir le programme</small></span></span>
+      <span class="obj-desc"><span><p>Un déficit mesuré, des assiettes qui rassasient, assez de protéines pour garder votre muscle. Vous perdez du gras, pas le plaisir de manger.</p><span class="obj-cta">Perdre du poids<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></span>
+    </a>
+  </section>
 
-      <div class="plans">
-        <div class="plan-col" data-lum>
-          <article class="metal" data-tilt>
-            <div class="metal-in">
-              <h3>Classique</h3>
-              <img class="metal-img" src="img/accueil/fourchette.webp" alt="Une bouchée de bœuf sur purée, au bout d'une fourchette" width="720" height="1080" loading="lazy">
-              <div class="metal-prix"><b class="num">9</b><span class="metal-eur">€<small>euros</small></span><i class="metal-barre" aria-hidden="true"></i><span class="metal-tag">repas</span></div>
-              <p class="metal-legende">Repas à la carte calibrés selon vos dépenses caloriques</p>
-            </div>
-            <span class="metal-reflet" aria-hidden="true"></span>
-          </article>
-          <a class="btn ac-cta brille" href="https://natty-suivi.vercel.app/carte.html">Carte<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-        </div>
+  <div class="na-racc">
+    <a class="na-pilule nacre" href="#plats">Plats<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+    <a class="na-pilule nacre" href="#tarifs">Offre<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+  </div>
 
-        <div class="plan-col" data-lum>
-          <article class="metal" data-tilt>
-            <div class="metal-in">
-              <h3>Made For Me</h3>
-              <img class="metal-img" src="img/accueil/madeforme.webp" alt="Pièce de bœuf rosée, jus réduit, jeunes oignons et pousses" width="842" height="1052" loading="lazy">
-              <div class="metal-prix"><b class="num">10</b><span class="metal-eur">€<small>euros</small></span><i class="metal-barre" aria-hidden="true"></i><span class="metal-tag">repas</span></div>
-              <p class="metal-legende">Menus personnalisés selon vos entraînements, avec un accompagnement nutritionnel expert</p>
-            </div>
-            <span class="metal-reflet" aria-hidden="true"></span>
-          </article>
-          <a class="btn ac-cta brille" href="https://natty-suivi.vercel.app/madeforme.html">Plan<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-        </div>
-      </div>
+  <!-- ═══ LA NUTRITION GASTRONOMIQUE ═══
+       Les photos sont celles de la maquette. Ces plats ne sont pas (encore)
+       dans data/plats.js : ni macros ni bouton « Ajouter », la vraie carte
+       est sur carte.html. -->
+  <section class="na-nutri" id="plats">
+    <h2 class="na-titre" data-rv>La nutrition<br>gastronomique</h2>
+    <p class="na-chapo" data-rv>Un objectif ne s'atteint jamais aussi bien que lorsqu'on prend plaisir à le poursuivre. Natty réunit la rigueur de la nutrition sportive et l'exigence de la gastronomie.</p>
+    <div class="na-plats" data-rv>
+      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-poulet.webp" alt="Poulet laqué, riz et cébette" width="619" height="619" loading="lazy"></span><b>Poulet laqué</b><small>riz et cébette</small><i>Voir la carte</i></a>
+      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-boeuf.webp" alt="Bœuf grillé, frites de patate douce" width="619" height="619" loading="lazy"></span><b>Bœuf grillé</b><small>frites de patate douce</small><i>Voir la carte</i></a>
+      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-saumon.webp" alt="Saumon rôti, pommes grenaille et épinards" width="619" height="619" loading="lazy"></span><b>Saumon rôti</b><small>pommes grenaille et épinards</small><i>Voir la carte</i></a>
+      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-poisson.webp" alt="Poisson blanc, asperges et jeunes légumes" width="619" height="619" loading="lazy"></span><b>Poisson blanc</b><small>asperges et jeunes légumes</small><i>Voir la carte</i></a>
+      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/banquette.webp" alt="Création du chef, betterave en spirales" width="619" height="619" loading="lazy"></span><b>Création du chef</b><small>betterave en spirales</small><i>Voir la carte</i></a>
     </div>
   </section>
 
-  <!-- ═══ LE FONCTIONNEMENT ═══════════════════════════════ -->
-  <section class="ac-fonct" id="fonctionnement">
-    <div class="ac-fonct-photo" data-rv><img src="img/accueil/tapis.webp" alt="Un athlète court sur tapis, masque d'analyse respiratoire" width="640" height="800" loading="lazy"></div>
-    <div class="ac-fonct-txt">
-      <h2 class="ac-titre" data-rv>Le<br>fonctionnement</h2>
-      <ol class="ac-etapes">
-        <li data-rv>Nous calculons vos besoins nutritionnels en fonction de vos habitudes et de vos objectifs.</li>
-        <li data-rv>Nous analysons votre programme d'entraînement&nbsp;: l'intensité, les charges et les différentes phases.</li>
-        <li data-rv>Notre expert de la nutrition crée pour vous un programme nutritionnel complet et de haute précision.</li>
-        <li data-rv>Notre chef, Francis D'Almeida, cuisine pour vous chaque semaine des plats d'exception.</li>
+  <!-- ═══ LE FONCTIONNEMENT ═══ -->
+  <section class="na-fonct" id="fonctionnement">
+    <a class="na-fonct-photo" href="https://natty-suivi.vercel.app/preparation.html" aria-label="Commencer mon questionnaire"><img src="img/accueil/halteres.webp" alt="" width="1010" height="1200" loading="lazy"></a>
+    <div class="na-fonct-txt">
+      <h2 class="na-titre" data-rv>Le<br>fonctionnement</h2>
+      <ol class="na-etapes">
+        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/preparation.html?section=profil"><span>Nous calculons vos besoins nutritionnels en fonction de vos habitudes et de vos objectifs.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/preparation.html?section=entrainement"><span>Nous analysons votre programme d'entraînement&nbsp;: l'intensité, les charges et les différentes phases.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/plan.html"><span>Notre expert de la nutrition crée pour vous un programme nutritionnel complet et de haute précision.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/carte.html"><span>Notre chef, Francis D'Almeida, cuisine pour vous chaque semaine des plats d'exception.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
       </ol>
-      <a class="btn ac-biais brille" data-rv href="https://natty-suivi.vercel.app/offre.html"><span>Commencer</span></a>
+      <a class="na-biais nacre" href="https://natty-suivi.vercel.app/preparation.html"><span>Commencer</span></a>
     </div>
   </section>
 
-  <!-- ═══ VOUS PRÉPAREZ UN OBJECTIF ? ════════════════════
-       Les compétitions sont écrites, pas reproduites : HYROX, ATX, le
-       Marathon de Paris et le MMA sont des marques ou des noms d'épreuves,
-       leurs logos ne sont pas à nous. -->
-  <section class="ac-objectif" id="objectif">
-    <div class="wrap">
-      <h2 class="ac-titre" data-rv>Vous préparez<br>un objectif&nbsp;?</h2>
-      <div class="ac-epreuves" data-rv>
-        <a href="https://natty-suivi.vercel.app/preparation.html" class="e-hyrox">HYROX</a>
-        <a href="https://natty-suivi.vercel.app/preparation.html" class="e-atx">ATX<small>Athletic Training Xtreme</small></a>
-        <a href="https://natty-suivi.vercel.app/preparation.html" class="e-marathon"><small>Marathon de</small>Paris</a>
-        <a href="https://natty-suivi.vercel.app/preparation.html" class="e-mma">MMA</a>
-        <a href="https://natty-suivi.vercel.app/preparation.html" class="e-autre">Autres compétitions</a>
-      </div>
-      <a class="btn ac-cta large brille" data-rv href="https://natty-suivi.vercel.app/plan.html">Recevoir mon plan gratuit</a>
+  <!-- ═══ LES FORMULES ═══ Chaque plaque est UN lien vers sa commande. -->
+  <section class="na-form" id="tarifs">
+    <h2 class="na-titre" data-rv>Formules</h2>
+    <div class="fms">
+      <a class="fm cla" href="https://natty-suivi.vercel.app/carte.html">
+        <h3>Classique</h3>
+        <div class="fm-im"><img src="img/accueil/fourchette-clair.webp" alt="Une bouchée de bœuf sur purée, au bout d'une fourchette" width="898" height="763" loading="lazy"></div>
+        <div class="fm-prix"><b class="num">9</b><span class="e">€<small>EUROS</small></span><i class="s" aria-hidden="true"></i><span class="r"><span>REPAS</span></span></div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7.4 12.4l3.1 3.1 6.1-6.6"/></svg>Plats de chef, choisis à la carte</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7.4 12.4l3.1 3.1 6.1-6.6"/></svg>Portions calculées sur vos besoins</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7.4 12.4l3.1 3.1 6.1-6.6"/></svg>De 4 à 10 repas par semaine</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7.4 12.4l3.1 3.1 6.1-6.6"/></svg>Livraison à Paris et en Île-de-France</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7.4 12.4l3.1 3.1 6.1-6.6"/></svg>Suivi nutritionnel dans l’application</li>
+        </ul>
+        <span class="fm-cta">Choisir Classique<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+      </a>
+      <a class="fm mfm" href="https://natty-suivi.vercel.app/madeforme.html">
+        <h3>Made For Me</h3>
+        <div class="fm-im"><img src="img/accueil/madeforme-clair.webp" alt="Côte d'agneau grillée, purée, carottes rôties et lentilles" width="904" height="648" loading="lazy"></div>
+        <div class="fm-prix"><b class="num">10</b><span class="e">€<small>EUROS</small></span><i class="s" aria-hidden="true"></i><span class="r"><span>REPAS</span></span></div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7.4 12.4l3.1 3.1 6.1-6.6"/></svg>Tout ce que contient Classique</li>
+          <li class="plus"><svg viewBox="0 0 24 24" role="img" aria-label="En plus"><path d="M12 5v14M5 12h14"/></svg>Menus personnalisés selon vos entraînements</li>
+          <li class="plus"><svg viewBox="0 0 24 24" role="img" aria-label="En plus"><path d="M12 5v14M5 12h14"/></svg>Votre nutritionniste, que vous choisissez</li>
+          <li class="plus"><svg viewBox="0 0 24 24" role="img" aria-label="En plus"><path d="M12 5v14M5 12h14"/></svg>Accompagnement nutritionnel expert</li>
+        </ul>
+        <span class="fm-cta">Choisir Made For Me<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+      </a>
     </div>
+  </section>
+
+  <!-- ═══ VOUS PRÉPAREZ UNE COMPÉTITION ? ═══
+       Les épreuves sont ÉCRITES, chacune dans son style : ce sont des marques
+       ou des noms d'événements, leurs logos officiels ne sont pas à nous. -->
+  <section class="na-comp" id="objectif">
+    <h2 class="na-titre" data-rv>Vous préparez<br>une compétition&nbsp;?</h2>
+    <div class="ep">
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=hyrox" class="e-hyrox"><b>Hyrox</b></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf" class="e-atx"><b>ATX</b><small>Athletic Training Xtreme</small></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=course" class="e-marathon"><small>Marathon de</small><b>Paris</b></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-mma"><b>MMA</b></a>
+    </div>
+    <p class="ep-sous">Boxe et pieds-poings, à Paris et autour</p>
+    <div class="ep">
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-france"><small>Championnats de</small><b>France</b><small>Boxe anglaise</small></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-ceint"><b>Les Ceintures</b><small>Tournoi international · Argenteuil</small></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-league"><b>The League</b><small>Boxe loisir · Paris</small></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-glory"><b>Glory</b><small>Kickboxing</small></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-kick"><b>Kickboxing</b><small>Championnat du monde · Grand Palais</small></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-muay"><b>Muay-thaï</b><small>Championnats d’Europe · Paris</small></a>
+      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf" class="e-autre">Autres compétitions</a>
+    </div>
+    <a class="na-noir na-plan" href="https://natty-suivi.vercel.app/plan.html">Recevoir mon plan gratuit</a>
   </section>
 </main>
 
-<footer class="pied-noir">
+<footer class="pied-clair">
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
@@ -200,7 +197,7 @@
         <h4>Produit</h4>
         <ul>
           <li><a href="#tarifs">Les formules</a></li>
-          <li><a href="https://natty-suivi.vercel.app/offre.html">Commander</a></li>
+          <li><a href="#tarifs">Commander</a></li>
           <li><a href="https://natty-suivi.vercel.app/preparation.html">Tester ma préparation</a></li>
           <li><a href="https://apps.apple.com/fr/app/natty-nutrition/id6805629752">Application iPhone</a></li>
           <li><a href="entreprises.html">Pour les entreprises</a></li>
@@ -233,225 +230,51 @@
 </footer>
 
 <script>
-/* ═══════════════════════════════════════════════════════════════
-   Accueil — la mise en scène (28/11/2026).
-   Tout ce qui bouge part d'un état FINAL lisible : sans script, ou si
-   un minuteur n'arrive jamais, la page reste entière. Les valeurs qui
-   suivent le défilement sont lues DANS l'événement scroll, pas dans une
-   requestAnimationFrame qu'une page qui ne peint pas ne reçoit jamais.
-   ═══════════════════════════════════════════════════════════════ */
-/* L'accueil est noir, quel que soit le réglage du téléphone. */
-document.documentElement.setAttribute('data-theme', 'dark');
-document.documentElement.style.setProperty('--bg', '#000');
-document.documentElement.style.setProperty('--surface', '#0A0A0C');
+/* L'accueil est clair, quel que soit le réglage du téléphone. */
+document.documentElement.setAttribute('data-theme', 'light');
+document.documentElement.style.setProperty('--bg', '#fff');
+document.documentElement.style.setProperty('--surface', '#fff');
 
 var CALME = false;
 try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-var FIN = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
 
-/* ── Vidéo : pause / lecture ───────────────────────────────── */
-(function(){
-  var v = document.getElementById('ouvVideo'), b = document.getElementById('ouvPause');
-  if (!v || !b) return;
-  if (CALME) { try { v.pause(); v.removeAttribute('autoplay'); } catch (e) {} }
-  function maj(){
-    var p = v.paused;
-    b.setAttribute('aria-label', p ? 'Lire la vidéo' : 'Mettre la vidéo en pause');
-    b.innerHTML = p ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>'
-                    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>';
+/* ── Les trois objectifs ─────────────────────────────────────
+   Souris : le survol ouvre, après un court temps d'arrêt (traverser la
+   section ne doit pas tout faire bouger) ; quitter la section referme.
+   Doigt : le premier tap ouvre, le second suit le lien. Clavier : le focus
+   ouvre, Entrée suit le lien. */
+(function () {
+  var sec = document.getElementById('objectifs'); if (!sec) return;
+  var p = [].slice.call(sec.querySelectorAll('.obj-p')), attente = 0, doigt = false;
+  function ouvrir(i) {
+    clearTimeout(attente);
+    if (i < 0) sec.removeAttribute('data-on'); else sec.setAttribute('data-on', i);
+    p.forEach(function (e, k) { e.classList.toggle('on', k === i); });
   }
-  b.addEventListener('click', function(){ if (v.paused) { var pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); } else v.pause(); maj(); });
-  v.addEventListener('play', maj); v.addEventListener('pause', maj);
-  maj();
-})();
-
-/* ── Ouverture : écran noir, titre lettre à lettre ─────────── */
-(function(){
-  var sec = document.getElementById('ouverture'), h = document.getElementById('ouvTitre');
-  var nav = document.getElementById('nav');
-  if (!sec || !h) return;
-  function finir(){
-    sec.classList.remove('intro', 'ecrit');
-    sec.classList.add('revele');
-    if (nav) nav.classList.remove('nav-cachee');
-  }
-  if (CALME) { finir(); return; }
-  if (nav) nav.classList.add('nav-cachee');
-
-  /* Le titre est découpé en lettres, groupées par mot pour qu'aucun mot
-     ne se coupe en fin de ligne. Chaque lettre occupe déjà sa place
-     (opacité 0) : la mise en page ne bouge pas pendant la frappe. */
-  var lettres = [];
-  [].slice.call(h.childNodes).forEach(function(n){
-    if (n.nodeType !== 3) return;
-    var frag = document.createDocumentFragment();
-    n.textContent.split(/(\s+)/).forEach(function(mot){
-      if (!mot) return;
-      if (/^\s+$/.test(mot)) { frag.appendChild(document.createTextNode(' ')); return; }
-      var m = document.createElement('span'); m.className = 'mot';
-      for (var i = 0; i < mot.length; i++) {
-        var l = document.createElement('span'); l.className = 'l'; l.textContent = mot[i];
-        m.appendChild(l); lettres.push(l);
-      }
-      frag.appendChild(m);
+  function bientot(i, ms) { clearTimeout(attente); attente = setTimeout(function () { ouvrir(i); }, ms); }
+  p.forEach(function (e, i) {
+    e.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse' && !e.classList.contains('on')) bientot(i, 110); });
+    e.addEventListener('pointerdown', function (ev) { doigt = ev.pointerType !== 'mouse'; });
+    e.addEventListener('focus', function () { var v = true; try { v = e.matches(':focus-visible'); } catch (x) {} if (v && !doigt) ouvrir(i); });
+    e.addEventListener('click', function (ev) {
+      if (doigt && !e.classList.contains('on')) { ev.preventDefault(); ouvrir(i); }
+      doigt = false;
     });
-    h.replaceChild(frag, n);
   });
-  sec.classList.add('ecrit');
-
-  /* L'heure de chaque lettre est fixée d'avance. Un rythme de main, pas de
-     métronome : un peu d'irrégularité, et un temps à la fin de chaque mot.
-     Chaque tour affiche TOUTES les lettres dont l'heure est passée : dans
-     un onglet caché, le navigateur ne réveille les minuteurs qu'une fois
-     par seconde, et la frappe rattrape son retard au lieu de traîner. */
-  var t = 700, heures = lettres.map(function(l){
-    var h = t; t += (l.nextSibling ? 62 : 150) + Math.random() * 46; return h;
-  });
-  var debut = Date.now(), i = 0, prec = null, fini = false;
-  function frappe(){
-    if (fini) return;
-    var ecoule = Date.now() - debut;
-    while (i < lettres.length && heures[i] <= ecoule) {
-      if (prec) prec.classList.remove('cur');
-      prec = lettres[i++]; prec.classList.add('on', 'cur');
-    }
-    if (i >= lettres.length) {
-      fini = true;
-      setTimeout(function(){ if (prec) prec.classList.remove('cur'); finir(); }, 650);
-      return;
-    }
-    setTimeout(frappe, Math.max(16, heures[i] - ecoule));
-  }
-  setTimeout(frappe, 700);
-  document.addEventListener('visibilitychange', frappe);
+  sec.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') bientot(-1, 260); });
 })();
 
 /* ── Révélation au défilement ──────────────────────────────── */
-(function(){
+(function () {
   var els = [].slice.call(document.querySelectorAll('[data-rv]'));
   if (CALME || !('IntersectionObserver' in window)) return;
-  els.forEach(function(e){ e.classList.add('rv'); });
-  var io = new IntersectionObserver(function(ent){
-    ent.forEach(function(x){
-      if (!x.isIntersecting) return;
-      x.target.classList.add('vu'); io.unobserve(x.target);
-    });
-  }, { threshold: .18, rootMargin: '0px 0px -8% 0px' });
-  els.forEach(function(e){ io.observe(e); });
-  /* Filet : un élément jamais signalé (onglet en arrière-plan, script de
-     page hôte qui bride l'observateur) finit quand même par paraître. */
-  setTimeout(function(){
-    els.forEach(function(e){ var r = e.getBoundingClientRect(); if (r.top < innerHeight) e.classList.add('vu'); });
-  }, 4000);
-})();
-
-/* ── Défilement : la citation, la lumière, les reflets ─────── */
-(function(){
-  var cit = document.getElementById('citTexte'), fig = document.getElementById('citation');
-  var form = document.getElementById('tarifs');
-  var lums = form ? [].slice.call(form.querySelectorAll('[data-lum]')) : [];
-  var cartes = form ? [].slice.call(form.querySelectorAll('.metal')) : [];
-  var mots = [];
-
-  if (cit && !CALME) {
-    cit.innerHTML = cit.textContent.split(/\s+/).map(function(m){ return '<span class="cm">' + m + '</span>'; }).join(' ');
-    mots = [].slice.call(cit.querySelectorAll('.cm'));
-    fig.classList.add('anim');
-  }
-  if (form && !CALME) form.classList.add('anim');
-
-  function borne(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
-  function maj(){
-    var H = innerHeight || 800;
-    /* La citation : chaque mot s'allume quand sa part du trajet est faite. */
-    if (mots.length) {
-      var r = fig.getBoundingClientRect();
-      var p = borne((H * .9 - r.top) / (H * .55));
-      fig.style.setProperty('--cp', p.toFixed(3));
-      mots.forEach(function(m, k){
-        var seuil = k / mots.length;
-        m.style.opacity = (.1 + .9 * borne((p - seuil) * mots.length / 2.2)).toFixed(3);
-      });
-    }
-    /* Les formules : la lampe se balance une fois quand la section arrive,
-       puis seuls les reflets suivent le défilement. */
-    if (form && !CALME) {
-      var rf = form.getBoundingClientRect();
-      if (!balancement.debut && rf.top < H * .55 && rf.bottom > 0) lancer();
-      if (balancement.fini) cartes.forEach(function(c){
-        var rc = c.getBoundingClientRect();
-        var t = borne((H - rc.top) / (H + rc.height));
-        c.style.setProperty('--sx', (-60 + t * 220).toFixed(1) + '%');
-      });
-    }
-  }
-
-  /* ── La lampe : un balancement amorti, réglé sur l'heure ────────
-     beam(t) = A·e^(−t/τ)·cos(2πt/P), en degrés (positif = vers la droite).
-     Chaque élément s'allume quand le faisceau passe sur lui et le reste ; à
-     la fin, tout est éclairé. L'heure, pas le nombre d'images : un onglet
-     bridé ou un téléphone lent arrive au même état, au même moment. */
-  var balancement = { debut: 0, fini: false };
-  var A = -44, TAU = 1150, PER = 1900, DUREE = 3300;
-  function angleDe(e, px, py){
-    var r = e.getBoundingClientRect();
-    return Math.atan2(r.left + r.width / 2 - px, Math.max(1, r.top + r.height / 2 - py)) * 180 / Math.PI;
-  }
-  function image(){
-    var t = Date.now() - balancement.debut;
-    var rf = form.getBoundingClientRect();
-    var px = rf.left + rf.width / 2, py = rf.top - rf.height * .06;
-    var amorti = t >= DUREE ? 0 : A * Math.exp(-t / TAU) * Math.cos(2 * Math.PI * t / PER);
-    var montee = borne(t / 350), fin = borne((t - DUREE + 700) / 700);
-    form.style.setProperty('--ang', (-amorti).toFixed(2) + 'deg');
-    form.style.setProperty('--faisceau', (montee * (1 - .7 * fin)).toFixed(3));
-    form.style.setProperty('--lx', (50 + Math.tan(amorti * Math.PI / 180) * 38).toFixed(1) + '%');
-    form.style.setProperty('--ly', (20 + 25 * montee).toFixed(1) + '%');
-    lums.forEach(function(e){
-      var proche = borne(1 - Math.abs(angleDe(e, px, py) - amorti) / 15) * montee;
-      var l = Math.max(parseFloat(e.getAttribute('data-l') || '0'), proche, fin);
-      e.setAttribute('data-l', l.toFixed(3));
-      e.style.setProperty('--l', l.toFixed(3));
-    });
-    cartes.forEach(function(c){
-      var rc = c.getBoundingClientRect(), a = angleDe(c, px, py);
-      c.style.setProperty('--sx', (50 + (amorti - a) * 3.2).toFixed(1) + '%');
-      var hx = (px + Math.tan(amorti * Math.PI / 180) * (rc.top + rc.height * .3 - py) - rc.left) / rc.width * 100;
-      c.style.setProperty('--hx', hx.toFixed(1) + '%');
-      c.style.setProperty('--hy', '18%');
-    });
-    if (t >= DUREE) { balancement.fini = true; maj(); return; }
-    requestAnimationFrame(image);
-  }
-  function lancer(){
-    balancement.debut = Date.now();
-    requestAnimationFrame(image);
-    /* Filet : sans image (onglet caché, page qui ne peint pas), l'état final
-       est posé quand même — personne ne doit retrouver des formules noires. */
-    setTimeout(function(){ if (!balancement.fini) image(); }, DUREE + 400);
-  }
-
-  addEventListener('scroll', maj, { passive: true });
-  addEventListener('resize', maj);
-  maj();
-  setTimeout(maj, 300);
-
-  /* La carte s'incline vers la souris, très légèrement : 5° au plus. */
-  if (FIN && !CALME) cartes.forEach(function(c){
-    c.addEventListener('pointermove', function(ev){
-      var r = c.getBoundingClientRect();
-      var mx = (ev.clientX - r.left) / r.width, my = (ev.clientY - r.top) / r.height;
-      c.style.setProperty('--ry', ((mx - .5) * 10).toFixed(2) + 'deg');
-      c.style.setProperty('--rx', ((.5 - my) * 10).toFixed(2) + 'deg');
-      c.style.setProperty('--mx', (mx * 100).toFixed(1) + '%');
-      c.style.setProperty('--my', (my * 100).toFixed(1) + '%');
-      c.classList.add('survol');
-    });
-    c.addEventListener('pointerleave', function(){
-      c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg');
-      c.classList.remove('survol');
-    });
-  });
+  els.forEach(function (e) { e.classList.add('rv'); });
+  var io = new IntersectionObserver(function (ent) {
+    ent.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('vu'); io.unobserve(x.target); } });
+  }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+  els.forEach(function (e) { io.observe(e); });
+  /* Filet : un élément jamais signalé finit quand même par paraître. */
+  setTimeout(function () { els.forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight) e.classList.add('vu'); }); }, 4000);
 })();
 </script>
 <script>

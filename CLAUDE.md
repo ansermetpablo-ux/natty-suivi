@@ -332,7 +332,31 @@ Login) : gardées, masquées.
 (Pablo Ansermet, Anatole Bouhours, Antoine Canivet, Ferreol Weisman-Morel), Pablo
 directeur de la publication. Ne pas réintroduire le portable personnel.
 
-#### L'accueil, refonte noire et cinématique (2026-11-28)
+#### L'accueil, la DA claire (2026-12-29) — remplace la version noire
+`nouveau.html` suit la maquette de Pablo (fond blanc, titres étendus noirs, plaques nacrées).
+Ordre : ouverture (bol et sauce) · trois objectifs · Plats / Offre · La nutrition gastronomique ·
+Le fonctionnement · Formules · Vous préparez une compétition ? Style : bloc « ACCUEIL » de
+`css/natty.css` (`na-`, `obj-`, `fm-`, `ep`). La vidéo, la frappe du titre, Aristote et la lampe
+ont quitté l'accueil ; `.ac-cta` / `.brille` restent pour `carte.html`.
+- **Les trois objectifs** (`#objectifs`) : chaque panneau couvre toute la section, `clip-path`
+  n'en montre que la tranche `[--a, --b]`. Le survol pose `data-on` : bornes, sujet (`--fx`),
+  titre (`--tx`) et descriptif (`--dx`) glissent ensemble (1,35 s). ⚠️ Les bornes laissent toujours
+  le pointeur dans le panneau qu'il vient d'ouvrir ; les changer sans le vérifier fait osciller les
+  panneaux. Sous 1000 px : empilés, premier tap = ouvrir, second = suivre le lien.
+- **Liens** : objectif → `preparation.html?but=perdre|prendre|perf&suite=…`, épreuve →
+  `?but=perf&discipline=…`. Lu dans `demarrer()`, n'écrase JAMAIS une réponse déjà donnée.
+  Classique → carte.html, Made For Me → madeforme.html (la plaque entière est le lien).
+  « Commander » → `#tarifs` (accueil) ou carte.html (`menu-site.js`), plus offre.html.
+- 🔴 **Prix Made For Me : la maquette dit 12 €, la page affiche 10 €**, ce que facture
+  `api/checkout.js`. À changer ensemble : checkout.js, `PRIX.mfm` de carte.html, l'accueil.
+- **Plats** : les photos de la maquette ne correspondent à aucun plat de `data/plats.js` ; donc ni
+  macros ni « Ajouter », le bouton mène à la carte.
+- **Épreuves** : écrites, pas de logos officiels (marques). Boxe : Championnats de France, Les
+  Ceintures (Argenteuil), The League (Japy), Glory, mondial de kickboxing, Europe de muay-thaï.
+- Police de la maquette : HK Gothic (sous licence). Le site garde Archivo étendu, graisse 400 ajoutée.
+- 🔴 Photos de modèles et marques visibles (Nike…) : droits à obtenir.
+
+#### L'accueil, refonte noire et cinématique (2026-11-28) — REMPLACÉE le 29/12/2026
 `nouveau.html` suit la maquette de Pablo « Des repas alliant la performance et la gastronomie »
 (Téléchargements, 1366 × 5134). Tout est noir pur, titres en **Archivo étendu** (`--expo`,
 `font-stretch:125%`, 800-900), texte en Poppins. Cinq blocs : ouverture vidéo · « La nutrition
