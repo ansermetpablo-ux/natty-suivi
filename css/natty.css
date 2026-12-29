@@ -841,6 +841,8 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
   .obj-p.on .obj-desc{ transform: translateX(calc(var(--dx) * 1%)); }
   .obj-p.on .obj-desc > span{ opacity: 1; transition: opacity .8s ease .55s; }
 }
+/* Entre 1001 et 1200 px, « Préparer ma performance » touchait le biais du panneau. */
+@media (min-width: 1001px) and (max-width: 1200px){ .obj-cta{ font-size: .74rem; padding: 10px 14px; gap: 6px; } .obj-1{ --dx: 60; } .obj[data-on="1"] .obj-1{ --dx: 60; } }
 /* Téléphone et tablette : les panneaux s'empilent, à bords inclinés dans
    l'autre sens. Un premier tap ouvre, le second suit le lien. */
 @media (max-width: 1000px){
