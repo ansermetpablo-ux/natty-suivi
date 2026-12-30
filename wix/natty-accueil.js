@@ -30,12 +30,16 @@
       querySelector: function (s) { return racine.querySelector(s); },
       querySelectorAll: function (s) { return racine.querySelectorAll(s); }
     };
-    return new Proxy(document, {
-      get: function (cible, p) {
+    /* ⚠️ La cible est un objet vide, pas document : Wix verrouille
+       document.createElement (non configurable), et un proxy n'a pas le droit
+       de rendre autre chose qu'une propriété verrouillée de sa cible. */
+    return new Proxy({}, {
+      set: function (_, p, v) { document[p] = v; return true; },
+      get: function (_, p) {
         if (p === 'activeElement') return racine.activeElement || document.activeElement;
         if (Object.prototype.hasOwnProperty.call(propre, p)) return propre[p];
-        var v = Reflect.get(cible, p);
-        return typeof v === 'function' ? v.bind(cible) : v;
+        var v = document[p];
+        return typeof v === 'function' ? v.bind(document) : v;
       }
     });
   }
@@ -135,7 +139,9 @@ try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e
     a.addEventListener('click', function (ev) {
       if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
       ev.preventDefault();
-      if (a === cmd && !sec.hidden) fermer(); else ouvrir(a.getAttribute('data-parcours'));
+      if (a === cmd && !sec.hidden) return fermer();
+      /* Un cadre qui ne s'ouvre pas ne laisse jamais un bouton mort. */
+      try { ouvrir(a.getAttribute('data-parcours')); } catch (e) { location.href = a.href; }
     });
   });
   /* Le mot NATTY et les ancres du menu ramènent à l'accueil. */

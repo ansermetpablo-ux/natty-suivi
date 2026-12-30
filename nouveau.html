@@ -326,7 +326,9 @@ try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e
     a.addEventListener('click', function (ev) {
       if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
       ev.preventDefault();
-      if (a === cmd && !sec.hidden) fermer(); else ouvrir(a.getAttribute('data-parcours'));
+      if (a === cmd && !sec.hidden) return fermer();
+      /* Un cadre qui ne s'ouvre pas ne laisse jamais un bouton mort. */
+      try { ouvrir(a.getAttribute('data-parcours')); } catch (e) { location.href = a.href; }
     });
   });
   /* Le mot NATTY et les ancres du menu ramènent à l'accueil. */

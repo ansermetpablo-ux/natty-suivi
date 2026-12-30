@@ -181,12 +181,16 @@ export function pageVersComposant({ balise, page }, { liens, catalogue, date }) 
       querySelector: function (s) { return racine.querySelector(s); },
       querySelectorAll: function (s) { return racine.querySelectorAll(s); }
     };
-    return new Proxy(document, {
-      get: function (cible, p) {
+    /* ⚠️ La cible est un objet vide, pas document : Wix verrouille
+       document.createElement (non configurable), et un proxy n'a pas le droit
+       de rendre autre chose qu'une propriété verrouillée de sa cible. */
+    return new Proxy({}, {
+      set: function (_, p, v) { document[p] = v; return true; },
+      get: function (_, p) {
         if (p === 'activeElement') return racine.activeElement || document.activeElement;
         if (Object.prototype.hasOwnProperty.call(propre, p)) return propre[p];
-        var v = Reflect.get(cible, p);
-        return typeof v === 'function' ? v.bind(cible) : v;
+        var v = document[p];
+        return typeof v === 'function' ? v.bind(document) : v;
       }
     });
   }

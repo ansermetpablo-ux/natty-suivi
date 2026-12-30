@@ -446,6 +446,9 @@ jour et créneau → récap → Made For Me → Stripe. Logique : `assets/parcou
 - ⚠️ **Stripe et Google refusent les cadres** : on sort par `window.top` et on revient sur la
   page Wix `/commander` (`<natty-app>`, qui ouvre maintenant `parcours.html`). `/commander`
   doit être dans les Redirect URLs de Supabase.
+- ⚠️ **Wix verrouille `document.createElement`** (non configurable) : le `document` proxy des
+  composants plantait dessus, bouton mort sur le vrai site seulement. Sa cible est un objet vide.
+  Pour le rejouer en local : verrouiller `createElement` avant de charger le composant.
 - ⚠️ `exact: true` dans `scripts/wix-composants.mjs` : seul le lien SANS paramètre devient
   `/commander`, Wix servant une page vide dès qu'il y a un `?`.
 - ⚠️ **Commander sans compte** : `api/checkout.js` fabrique `invite:<uuid>` côté serveur et
