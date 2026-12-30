@@ -15,8 +15,8 @@
 <!--
   SUIVRE MA COMMANDE (30/12/2026). Sans compte, par référence ou par email.
   Référence : on demande aussi l'email, et la commande s'ouvre (commande.html).
-  Email seul : le lien part à cette adresse — la page ne montre jamais une
-  commande, donc une adresse, à qui ne connaît qu'un email.
+  Email : on demande le code postal de livraison, et le récap s'affiche ici,
+  sans la rue ni le téléphone. Le modifier passe par le lien envoyé à l'email.
   Tout se vérifie dans api/_commande.js (retrouver).
 -->
 <style>
@@ -67,6 +67,9 @@ h1{ margin: 0; text-align: center; font-family: var(--expo); font-stretch: 125%;
 .noir:active{ transform: scale(.98); }
 .noir[disabled]{ opacity: .28; pointer-events: none; }
 form .noir{ width: 100%; margin-top: 26px; }
+.suite{ display: grid; gap: 12px; margin: 26px 0 56px; }
+.suite .noir{ width: 100%; }
+button.lien{ min-height: 44px; }
 .lien{ font-weight: 600; text-decoration: underline; }
 </style>
 </head>
@@ -78,10 +81,14 @@ form .noir{ width: 100%; margin-top: 26px; }
   <form id="f" class="ch" novalidate>
     <label class="plein"><span class="l">Référence ou email</span><span class="in"><input id="q" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" aria-describedby="err"></span></label>
     <label class="plein" id="lm" hidden><span class="l">Email de la commande</span><span class="in"><input id="m" type="email" inputmode="email" autocomplete="email" maxlength="120" aria-describedby="err"></span></label>
+    <label class="plein" id="lc" hidden><span class="l">Code postal de livraison</span><span class="in"><input id="c" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="err"></span></label>
     <div class="plein"><p class="err" id="err" role="alert"></p><button class="noir" id="b" type="submit">Retrouver ma commande</button></div>
   </form>
+  <p class="note" id="parmail" hidden><button type="button" class="lien" id="bmail">Recevoir plutôt le lien par email</button></p>
   <p class="note">Vous avez un compte ? <a class="lien" href="mes-commandes.html">Voir toutes mes commandes</a></p>
 </section></main>
+<script src="/data/plats.js"></script>
+<script src="/assets/commande-recap.js"></script>
 <script>
 (function () {
   'use strict';
@@ -89,8 +96,37 @@ form .noir{ width: 100%; margin-top: 26px; }
   var $ = function (id) { return document.getElementById(id); };
   var MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   function estRef(v) { return v.indexOf('@') < 0; }
-  $('q').addEventListener('input', function () { $('err').textContent = ''; if (!estRef(this.value)) $('lm').hidden = true; });
+  $('q').addEventListener('input', function () { $('err').textContent = ''; $('lm').hidden = $('lm').hidden || !estRef(this.value); $('lc').hidden = $('lc').hidden || estRef(this.value); $('parmail').hidden = $('lc').hidden; });
+  $('c').addEventListener('input', function () { $('err').textContent = ''; });
   $('m').addEventListener('input', function () { $('err').textContent = ''; });
+  async function chercher(corps) {
+    var r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || 'Recherche impossible, réessayez.');
+    return d;
+  }
+  /* Le récap, tout de suite. Modifier demande une preuve de plus : le lien. */
+  function montrer(L, email) {
+    $('vue').innerHTML = '<h1 tabindex="-1">' + (L.length > 1 ? 'Vos commandes' : 'Votre commande') + '</h1>' + L.map(function (V) {
+      return window.NattyRecap.html(V) + '<div class="suite">' + (V.modifiable && !V.annulee ? '<button type="button" class="noir" data-modifier>Modifier ma livraison</button>' : '') + '</div>';
+    }).join('') + '<p class="err" id="err" role="alert"></p><p class="note">L’adresse complète et le code du livreur sont dans vos emails de commande.</p>';
+    $('vue').addEventListener('click', function (e) { var b = e.target.closest('[data-modifier]'); if (b) envoyer(email, b, true); });
+    $('vue').querySelector('h1').focus(); window.scrollTo(0, 0);
+  }
+  async function envoyer(email, b, modifier) {
+    var t = b.textContent; b.disabled = true; b.textContent = 'Envoi…';
+    try {
+      await chercher({ action: 'commande_retrouver', email: email });
+      $('vue').innerHTML = '<h1 tabindex="-1">Regardez vos emails</h1><p class="sous">' + (modifier ? 'Pour votre sécurité, le lien pour modifier part à <b id="qui"></b>.' : 'Si une commande est liée à <b id="qui"></b>, le lien pour la suivre et la modifier y arrive dans quelques minutes.') + '</p>'
+        + '<p class="note">Rien reçu ? Regardez dans les indésirables, <a class="lien" href="suivre.html">essayez avec votre référence</a> ou écrivez à <a class="lien" href="mailto:contact@natty-nutrition.com">contact@natty-nutrition.com</a>.</p>';
+      $('qui').textContent = email; $('vue').querySelector('h1').focus(); window.scrollTo(0, 0);
+    } catch (e) { $('err').textContent = e.message; b.disabled = false; b.textContent = t; }
+  }
+  $('bmail').addEventListener('click', function () {
+    var v = $('q').value.trim();
+    if (!MAIL.test(v)) { $('err').textContent = 'Vérifiez votre adresse email.'; return $('q').focus(); }
+    envoyer(v, this);
+  });
   $('f').addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var v = $('q').value.trim(), b = $('b'), corps = { action: 'commande_retrouver' };
@@ -103,17 +139,15 @@ form .noir{ width: 100%; margin-top: 26px; }
       corps.reference = v; corps.email = $('m').value.trim();
     } else {
       if (!MAIL.test(v)) return dire('Vérifiez votre adresse email.', 'q');
-      corps.email = v;
+      if ($('lc').hidden) { $('lc').hidden = false; $('parmail').hidden = false; $('c').focus(); return; }
+      if (!/^\d{5}$/.test($('c').value.trim())) return dire('Un code postal compte 5 chiffres.', 'c');
+      corps.email = v; corps.cp = $('c').value.trim();
     }
     b.disabled = true; b.textContent = 'Recherche…'; $('err').textContent = '';
     try {
-      var r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-      var d = await r.json().catch(function () { return {}; });
-      if (!r.ok) throw new Error(d.error || 'Recherche impossible, réessayez.');
+      var d = await chercher(corps);
       if (d.token) { location.href = 'commande.html?t=' + encodeURIComponent(d.token); return; }
-      $('vue').innerHTML = '<h1 tabindex="-1">Regardez vos emails</h1><p class="sous">Si une commande est liée à <b id="qui"></b>, le lien pour la suivre et la modifier y arrive dans quelques minutes.</p>'
-        + '<p class="note">Rien reçu ? Regardez dans les indésirables, <a class="lien" href="suivre.html">essayez avec votre référence</a> ou écrivez à <a class="lien" href="mailto:contact@natty-nutrition.com">contact@natty-nutrition.com</a>.</p>';
-      $('qui').textContent = corps.email; $('vue').querySelector('h1').focus();
+      montrer(d.commandes, corps.email);
       return;
     } catch (e) { $('err').textContent = e.message === 'Failed to fetch' ? 'Pas de connexion, réessayez.' : e.message; }
     b.disabled = false; b.textContent = 'Retrouver ma commande';

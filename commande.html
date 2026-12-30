@@ -83,14 +83,6 @@ input:focus,textarea:focus{box-shadow:var(--si),0 0 0 2px var(--ink)}
 @keyframes trace{to{stroke-dashoffset:0}}
 .note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:16px;padding:0 4px}
 .err{color:var(--rouge);font-size:13.5px;font-weight:600;margin-top:12px;min-height:1px}
-.suivi{display:flex;align-items:flex-start;margin-top:4px}
-.suivi .et{flex:none;width:58px;text-align:center;font-size:10.5px;line-height:1.25;color:var(--muted)}
-.suivi .et i{display:grid;place-items:center;width:26px;height:26px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:12px;font-weight:700;border:2px solid var(--line)}
-.suivi .fait i{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
-.suivi .cours{color:var(--txt);font-weight:600}
-.suivi .cours i{border-color:var(--ink)}
-.suivi .tr{flex:1;height:2px;margin:12px -14px 0;background:var(--line)}
-.suivi .tr.fait{background:var(--ink)}
 .autre{display:inline-block;color:inherit;font-weight:600;text-underline-offset:4px}
 .load{padding:80px 0;text-align:center;color:var(--muted)}
 </style>
@@ -98,6 +90,8 @@ input:focus,textarea:focus{box-shadow:var(--si),0 0 0 2px var(--ink)}
 <body>
 <div class="col" id="app"><div class="load">Chargement de votre commande…</div></div>
 <div class="bar" id="bar" hidden><div class="col" id="barIn"></div></div>
+<script src="/data/plats.js"></script>
+<script src="/assets/commande-recap.js"></script>
 <script>
 'use strict';
 const API = '/api/checkout';
@@ -127,37 +121,8 @@ async function api(body) {
 
 function barre(html) { const b = $('#bar'); if (!html) { b.hidden = true; return; } $('#barIn').innerHTML = html; b.hidden = false; }
 
-function contenuHTML() {
-  return V.livraisons.map((l, i) => {
-    const items = l.contenu.length ? l.contenu.map(x => esc(x.nom) + ' × ' + x.n).join('<br>') : esc(l.nb_repas + ' repas — choisis par votre nutritionniste');
-    return '<div class="sem">' + (V.livraisons.length > 1 ? '<b>Semaine ' + (i + 1) + (l.date ? ' · ' + esc(dl(l.date)) : '') + '</b>' : '') + items + '</div>';
-  }).join('');
-}
-/* Où en est la prochaine livraison : les mêmes étapes que mes-commandes.html. */
-const ETAPES = ['Reçue', 'Validée', 'En cuisine', 'En livraison', 'Livrée'];
-function suiviHTML() {
-  if (V.annulee) return '';
-  const l = V.livraisons.find(x => ['livre', 'annule'].indexOf(x.statut) < 0) || V.livraisons[V.livraisons.length - 1];
-  const r = { livre: 4, en_livraison: 3, en_production: 2 }[l.statut] || (V.statut === 'confirmee' ? 1 : 0);
-  return '<div class="card"><h2>' + (V.livraisons.length > 1 && l.date ? 'Livraison du ' + esc(dl(l.date).toLowerCase()) : 'Avancement') + '</h2><div class="suivi" role="img" aria-label="Avancement : ' + ETAPES[r] + '">'
-    + ETAPES.map((e, i) => (i ? '<div class="tr' + (i <= r ? ' fait' : '') + '"></div>' : '') + '<div class="et ' + (i < r || r === 4 ? 'fait' : i === r ? 'cours' : '') + '"><i>' + (i < r || r === 4 ? '✓' : i + 1) + '</i>' + e + '</div>').join('') + '</div></div>';
-}
-function recapHTML() {
-  const L = V.livraison, manque = '<span class="manque">à renseigner</span>';
-  const ligne = (k, v) => '<div class="row"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
-  return '<div class="card"><h2>Votre commande</h2><div class="rows">'
-    + (V.commande.reference ? ligne('Référence', esc(V.commande.reference)) : '')
-    + ligne('Formule', esc((V.commande.type === 'unite' ? 'À l’unité' : 'Abonnement') + ' · ' + V.commande.nb_repas + ' repas' + (V.commande.semaines > 1 ? ' × ' + V.commande.semaines + ' semaines' : '')) + '<small>Passée le ' + esc(dl(V.commande.passee_le).toLowerCase()) + '</small>')
-    + ligne('Au menu', contenuHTML())
-    + '</div></div>'
-    + '<div class="card"><h2>Livraison</h2><div class="rows">'
-    + ligne('Date', L.date ? esc(dl(L.date)) + (L.creneau ? '<small>' + esc(L.creneau) + '</small>' : '<small class="manque">créneau à renseigner</small>') : manque)
-    + ligne('Adresse', L.adresse ? esc(L.adresse) : manque)
-    + (L.tel ? ligne('Téléphone', esc(L.tel)) : '')
-    + (L.instructions ? ligne('Accès', esc(L.instructions)) : '')
-    + (V.commande.code ? ligne('Code', esc(V.commande.code) + '<small>à donner au livreur</small>') : '')
-    + '</div></div>';
-}
+/* Le récap est celui d'avant le paiement : assets/commande-recap.js. */
+function recapHTML() { return NattyRecap.html(V); }
 
 function rendre() {
   const app = $('#app');
@@ -175,7 +140,7 @@ function rendre() {
   app.innerHTML = '<div class="top"><div class="kick">Natty</div>'
     + (ok ? '<div class="done" style="margin-top:12px"><svg class="vok" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25"/><path d="M17 29l7 7 15-16"/></svg><h1 style="margin:0">Commande confirmée</h1></div><p class="intro">' + prenom + 'merci ! Nous préparons votre commande pour le ' + esc(dl(V.livraison.date).toLowerCase()) + '.</p>'
       : '<h1>Confirmez votre commande</h1><p class="intro">' + prenom + 'vérifiez la date et le lieu de livraison, puis validez.</p>')
-    + '</div>' + suiviHTML() + recapHTML()
+    + '</div>' + recapHTML()
     + (V.verrou ? '<div class="alerte info">' + esc(V.verrou) + '</div>' : '')
     + '<p class="note">Nous livrons en Île-de-France, au plus tôt ' + V.regles.delai + ' jours après la commande.</p>';
   const mod = V.verrou ? '' : '<button class="btn" id="bMod">Modifier</button>';

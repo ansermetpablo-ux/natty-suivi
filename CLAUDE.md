@@ -469,9 +469,13 @@ jour et créneau → récap → Made For Me → Stripe. Logique : `assets/parcou
   (`data-parcours="suivi"`), `/commander#suivre` sur Wix. Action `commande_retrouver`
   (`retrouver`, `api/_commande.js`), qui mène à `commande.html` (avancement + modifier).
   La référence = les 8 premiers caractères de l'id du bon, écrite dans l'email de confirmation.
-  ⚠️ Référence : l'email est demandé aussi. Email seul : le lien part à l'adresse, et la réponse
-  est la même qu'une commande existe ou non. Ne jamais ouvrir une commande sur un seul des deux :
-  elle porte une adresse et se modifie.
+  ⚠️ Référence + email : la commande s'ouvre en entier. Email + code postal : le récap s'affiche
+  tout de suite, sans rue, téléphone, code livreur ni référence entière ; la modifier passe par le
+  lien envoyé à l'email. Email seul : la réponse est la même qu'une commande existe ou non.
+  Le récap (`assets/commande-recap.js`) reprend le dessin de celui d'avant paiement, qui
+  s'affiche aussi sur la page Merci (`recapCommande`, `assets/parcours.js`).
+  ⚠️ Aucun `import` de module `node:` dans `api/_commande.js` : `api/webhook.js` est en edge et
+  Vercel refuserait tout le déploiement (arrivé le 30/12/2026).
   ⚠️ `confirm()` ne s'ouvre pas dans le cadre du site : une annulation se confirme en touchant deux fois.
 - 🔄 Un invité qui paie et ferme Stripe sans revenir : l'équipe a sa commande et son email, pas
   son profil. On ne met pas de données de santé chez Stripe.

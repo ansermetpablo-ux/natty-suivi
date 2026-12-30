@@ -258,12 +258,7 @@ var VUES = {
 
   recap: function () {
     return {
-      html: '<h1>' + NOMS[E.formule] + '</h1><div class="file">' + pris().map(function (p) {
-          return '<div class="fi"><span class="im"><img src="' + esc(p.photo) + '" alt=""><i>×' + E.plats[p.id] + '</i></span><span class="n">' + esc(p.nom) + '</span></div>'; }).join('') + '</div>'
-        + '<dl class="rl"><div><dt>Adresse</dt><dd>' + esc(adresse()) + '</dd></div>'
-        + '<div><dt>Livraison</dt><dd>' + esc(jourLong()) + '<br>' + esc(E.creneau) + '</dd></div>'
-        + '<div><dt>Durée</dt><dd>' + pl(E.semaines, 'semaine') + ' · ' + nb() + ' plats par semaine</dd></div>'
-        + '<div class="tot"><dt>Total</dt><dd>' + eur(total()) + '</dd></div></dl>'
+      html: '<h1>' + NOMS[E.formule] + '</h1>' + recapCommande('Total')
         + '<p class="note" style="text-align:left;margin:0">Abonnement renouvelé ' + (E.semaines > 1 ? 'toutes les ' + E.semaines + ' semaines' : 'chaque semaine') + ' au même montant, résiliable à tout moment.</p>'
         + '<label class="cgv"><input type="checkbox" id="cgv"' + (E.cgv ? ' checked' : '') + '><span>J’accepte les <a href="cgv.html" target="_blank" rel="noopener">conditions de vente</a>.</span></label>',
       monter: function (el) { el.querySelector('#cgv').addEventListener('change', function () { E.cgv = this.checked; garder(); bande(); }); },
@@ -307,6 +302,17 @@ var VUES = {
     };
   }
 };
+
+/* Le récap, avant de payer puis sur la page Merci. assets/commande-recap.js en
+   reprend le dessin pour une commande relue plus tard. */
+function recapCommande(tot) {
+  return '<div class="file">' + pris().map(function (p) {
+      return '<div class="fi"><span class="im"><img src="' + esc(p.photo) + '" alt=""><i>×' + E.plats[p.id] + '</i></span><span class="n">' + esc(p.nom) + '</span></div>'; }).join('') + '</div>'
+    + '<dl class="rl"><div><dt>Adresse</dt><dd>' + esc(adresse()) + '</dd></div>'
+    + '<div><dt>Livraison</dt><dd>' + esc(jourLong()) + '<br>' + esc(E.creneau) + '</dd></div>'
+    + '<div><dt>Durée</dt><dd>' + pl(E.semaines, 'semaine') + ' · ' + nb() + ' plats par semaine</dd></div>'
+    + '<div class="tot"><dt>' + tot + '</dt><dd>' + eur(total()) + '</dd></div></dl>';
+}
 
 /* Le profil : validé en tête par un membre, donné à la fin par un invité —
    avec son email — juste avant de payer. Les macros s'affichent en direct. */
@@ -465,13 +471,13 @@ async function envoyerInvite() {
   }
 }
 function merci() {
-  var p = paiement(), S = P.etat();
+  var p = paiement(), S = P.etat(), recap = nb() && E.date && E.rue ? recapCommande('Total payé') : '';
   try { sessionStorage.removeItem(CLE); sessionStorage.removeItem('natty_rattache'); } catch (e) {}
   if (p.invite) { p.paye = 1; paiement(p); envoyerInvite(); } else paiement(null);
-  $('haut').hidden = true; $('bande').hidden = true;
+  $('haut').hidden = true; $('bande').hidden = true; E.plats = {};
   var tete = '<section class="etroit" style="text-align:center;padding-top:6vh"><h1>Merci, c’est commandé</h1>', pied = '<p class="note">Une question, une modification, une résiliation : <a href="mailto:contact@natty-nutrition.com">contact@natty-nutrition.com</a></p></section>';
   if (connecte() || !p.email) {
-    $('vue').innerHTML = tete + '<p class="sous">Tu reçois un email avec le détail et le lien pour confirmer ou modifier ta livraison.</p><div class="pile">'
+    $('vue').innerHTML = tete + '<p class="sous">Tu reçois un email avec le détail et le lien pour confirmer ou modifier ta livraison.</p>' + recap + '<div class="pile">'
       + (connecte() ? '<a class="noir" href="mes-commandes.html?nouvelle=1&type=abonnement">Voir mes commandes</a>' : '<a class="noir" href="login.html?inscription=1&suite=mes-commandes.html">Créer un compte</a>') + '</div>' + pied;
     return;
   }
@@ -480,7 +486,7 @@ function merci() {
   $('vue').innerHTML = tete + '<p class="sous">Dernière étape : crée ton compte pour retrouver ta commande, tes macros et ton suivi.</p><form id="fc" class="ch" style="text-align:left">'
     + '<label class="plein"><span class="l">Email</span><span class="in"><input id="cm" type="email" autocomplete="username" readonly value="' + esc(p.email) + '"></span></label>'
     + '<label class="plein"><span class="l">Choisis un mot de passe</span><span class="in"><input id="cp" type="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum"></span></label></form>'
-    + '<p class="err" id="err" role="alert"></p><div class="pile"><button type="submit" form="fc" class="noir" id="cc">Créer mon compte</button><a class="clair" href="login.html?suite=mes-commandes.html' + (RETOUR ? '&retour=' + encodeURIComponent(RETOUR) : '') + '">J’ai déjà un compte</a></div>' + pied;
+    + '<p class="err" id="err" role="alert"></p><div class="pile"><button type="submit" form="fc" class="noir" id="cc">Créer mon compte</button><a class="clair" href="login.html?suite=mes-commandes.html' + (RETOUR ? '&retour=' + encodeURIComponent(RETOUR) : '') + '">J’ai déjà un compte</a></div>' + (recap ? '<h2 class="h2">Ta commande</h2>' + recap : '') + pied;
   $('fc').addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var mdp = $('cp').value, b = $('cc'); $('err').textContent = '';

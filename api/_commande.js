@@ -250,7 +250,7 @@ async function contenus(bons) {
   bons.forEach(b => {
     const a = attrs.filter(x => x.bon_id === b.id);
     if (a.length) out[b.id] = a.map(x => ({ nom: recNom[x.recette_id] || 'Recette', n: x.nb_portions }));
-    else if (Array.isArray(b.plats) && b.plats.length) out[b.id] = b.plats.map(p => ({ nom: platNom[p.id] || lisible(p.id), n: Number(p.n) || 1 }));
+    else if (Array.isArray(b.plats) && b.plats.length) out[b.id] = b.plats.map(p => ({ id: p.id, nom: platNom[p.id] || lisible(p.id), n: Number(p.n) || 1 }));
     else out[b.id] = [];
   });
   return out;
@@ -281,13 +281,20 @@ async function vue(g) {
   const tete = g.tete, cl = await client(tete.user_id), C = await contenus(g.bons);
   const d = decomposerAdresse(tete.adresse);
   const min = dateMinPour(tete.created_at, true);
+  /* Le total payé, que seul Stripe connaît. Absent plutôt que deviné. */
+  let montant = null;
+  const cs = String(tete.stripe_ref || '').split('#')[0].match(/^cs_(cs_\w+)$/);
+  if (cs && process.env.STRIPE_SECRET_KEY) try {
+    const r = await fetch('https://api.stripe.com/v1/checkout/sessions/' + cs[1], { headers: { Authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY }, signal: AbortSignal.timeout(3000) });
+    if (r.ok) montant = Number((await r.json()).amount_total) || null;
+  } catch (e) {}
   return {
     prenom: cl.prenom || '',
     statut: tete.confirmation_statut, confirmee_at: tete.confirmee_at,
     annulee: tete.statut === 'annule', motif: tete.annulation_motif || '',
     verrou: verrou(g), manque: manques(tete),
     commande: {
-      reference: reference(tete), type: tete.type, nb_repas: tete.nb_repas, semaines: g.bons.length,
+      reference: reference(tete), montant, type: tete.type, nb_repas: tete.nb_repas, semaines: g.bons.length,
       passee_le: dateParis(tete.created_at), code: tete.code_reception || ''
     },
     livraisons: g.bons.map(b => ({ date: b.jour_livraison, creneau: b.creneau_livraison, statut: b.statut, nb_repas: b.nb_repas, contenu: C[b.id] || [] })),
@@ -310,8 +317,11 @@ export async function lireParJeton(jeton) {
    Deux façons, et aucune ne montre une commande à qui ne prouve rien — elle
    porte une adresse, un téléphone, et se modifie :
    · référence + email : les deux concordent, la commande s'ouvre ;
-   · email seul : le lien part À CETTE ADRESSE. La réponse est la même qu'il y
-     ait une commande ou non, sinon la page dirait qui est client. */
+   · email + code postal de livraison : la commande s'AFFICHE tout de suite,
+     mais sans la rue, le téléphone, le code ni la référence entière, et sans
+     se modifier — les deux se devinent quand on connaît quelqu'un ;
+   · email seul : le lien complet part À CETTE ADRESSE. La réponse est la même
+     qu'il y ait une commande ou non, sinon la page dirait qui est client. */
 const MAIL = /^[^\s@,()"*%]{1,64}@[^\s@,()"*%]{1,180}\.[^\s@,()"*%]{2,}$/;
 async function emailsDe(uid) {
   const L = [];
@@ -332,6 +342,16 @@ async function clientsParEmail(mail) {
   if (r.ok) (((await r.json()) || {}).users || []).forEach(u => { if (String(u.email || '').toLowerCase() === mail) ids.add(u.id); });
   return [...ids];
 }
+/* Ses commandes en cours, la plus récente d'abord ; à défaut la dernière. */
+async function commandesDe(mail) {
+  const ids = await clientsParEmail(mail);
+  const rows = ids.length ? await sb('bons_commande?user_id=in.(' + ids.map(i => '"' + encodeURIComponent(i) + '"').join(',') + ')&select=' + COLS + '&order=created_at.desc&limit=100') || [] : [];
+  const G = {};
+  rows.forEach(b => { const k = String(b.stripe_ref || '').split('#')[0] || b.id; (G[k] = G[k] || []).push(b); });
+  const groupes = Object.keys(G).map(k => ({ tete: G[k].find(b => b.stripe_ref === k) || G[k][0], bons: G[k] }));
+  const vifs = groupes.filter(g => g.bons.some(b => ['livre', 'annule'].indexOf(b.statut) < 0));
+  return (vifs.length ? vifs : groupes.slice(0, 1)).slice(0, 5);
+}
 export async function retrouver(o) {
   const mail = String((o && o.email) || '').trim().toLowerCase();
   const ref = String((o && o.reference) || '').replace(/[^0-9a-z]/gi, '').toLowerCase();
@@ -345,14 +365,20 @@ export async function retrouver(o) {
     }
     throw inconnu();
   }
+  const cp = String((o && o.cp) || '').trim();
+  if (cp) {
+    if (!/^\d{5}$/.test(cp)) throw erreur('Un code postal compte 5 chiffres.', 422);
+    const L = (await commandesDe(mail)).filter(g => codePostal(g.tete.adresse) === cp).slice(0, 3);
+    if (!L.length) throw erreur('Aucune commande ne correspond à cet email et à ce code postal.', 404);
+    return { commandes: await Promise.all(L.map(async g => {
+      const v = await vue(g), d = v.livraison;
+      return { statut: v.statut, annulee: v.annulee, modifiable: !v.verrou, livraisons: v.livraisons,
+        commande: { nb_repas: v.commande.nb_repas, montant: v.commande.montant, reference: v.commande.reference.slice(0, 4) + '····' },
+        livraison: { date: d.date, creneau: d.creneau, adresse: (cp + ' ' + d.ville).trim() } };
+    })) };
+  }
   if (!process.env.RESEND_API_KEY) throw erreur('L’envoi d’email est indisponible pour le moment : utilisez la référence de votre commande.', 503);
-  const ids = await clientsParEmail(mail);
-  const rows = ids.length ? await sb('bons_commande?user_id=in.(' + ids.map(i => '"' + encodeURIComponent(i) + '"').join(',') + ')&select=' + COLS + '&order=created_at.desc&limit=100') || [] : [];
-  const G = {};
-  rows.forEach(b => { const k = String(b.stripe_ref || '').split('#')[0] || b.id; (G[k] = G[k] || []).push(b); });
-  const groupes = Object.keys(G).map(k => ({ tete: G[k].find(b => b.stripe_ref === k) || G[k][0], bons: G[k] }));
-  const vifs = groupes.filter(g => g.bons.some(b => ['livre', 'annule'].indexOf(b.statut) < 0));
-  const L = (vifs.length ? vifs : groupes.slice(0, 1)).slice(0, 5);
+  const L = await commandesDe(mail);
   if (L.length) {
     const corps = L.map(g => {
       const p = g.bons.filter(b => ['livre', 'annule'].indexOf(b.statut) < 0 && b.jour_livraison).map(b => b.jour_livraison).sort()[0] || g.tete.jour_livraison;

@@ -40,7 +40,7 @@ function dateValide(v) {
    `action`, jamais une détection de forme.
      commande_lire     { token }                 public — la page commande.html
      commande_repondre { token, mode, …champs }  public — valider / modifier
-     commande_retrouver { email, reference? }    public — suivre.html
+     commande_retrouver { email, reference? | cp? }    public — suivre.html
      commande_envoyer  { bon_id, raison, modifications? }  staff (JWT) — le CRM
                        raison 'annulation' (+ motif?) : l'email d'annulation
                        brouillon: true → le même mail en texte, SANS Resend :
