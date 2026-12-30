@@ -6,7 +6,7 @@
    douzaine de repas. Le plafond n'est pas là pour dire ce qui est raisonnable,
    il est là pour qu'une quantité bricolée ne crée pas une session à quatre
    chiffres. */
-import { profilInvite, CRENEAUX, dateMinPour, ajouterJours, codePostal, estIDF, lireParJeton, repondre, envoyerConfirmation, envoyerAnnulation, marquerConfirmationEnvoyee, estStaff } from './_commande.js';
+import { profilInvite, rattacherInvite, CRENEAUX, dateMinPour, ajouterJours, codePostal, estIDF, lireParJeton, repondre, envoyerConfirmation, envoyerAnnulation, marquerConfirmationEnvoyee, estStaff } from './_commande.js';
 
 import { randomUUID } from 'node:crypto';
 
@@ -68,6 +68,12 @@ async function actionCommande(req, res, body) {
       if (!s || s.payment_status !== 'paid' || uid.indexOf('invite:') !== 0) return res.status(403).json({ error: 'Commande introuvable' });
       await profilInvite(uid, (s.customer_details && s.customer_details.email) || '', body.profil);
       return res.status(200).json({ ok: true });
+    }
+    /* Un compte vient de s'ouvrir : ses commandes passées sans compte, avec le
+       même email vérifié, le rejoignent. */
+    if (body.action === 'invite_rattacher') {
+      const r = await rattacherInvite((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+      return res.status(r.status).json(r.ok ? { ok: true, rattachees: r.rattachees } : { error: 'Session requise' });
     }
     if (body.action === 'commande_envoyer') {
       const jwt = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -281,8 +287,11 @@ export default async function handler(req, res) {
     if (madeForMe && !PRIX_ABO && !process.env.STRIPE_PRICE_MFM) {
       return res.status(503).json({ error: 'Made For Me n’est pas encore ouvert au paiement' });
     }
+    /* L'email donné par un invité : Stripe le reprend et le verrouille, c'est le
+       même qui sert au récap, au CRM et à la création du compte. */
+    const email = userId.indexOf('invite:') === 0 && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(String(body.email || '')) ? String(body.email).slice(0, 120) : '';
     return await creerSession({
-      res, STRIPE_SECRET_KEY, token, userId, plateforme, livraison,
+      email, res, STRIPE_SECRET_KEY, token, userId, plateforme, livraison,
       formule: madeForMe ? 'madeforme' : 'classique',
       prixUnitaire: madeForMe && !process.env.STRIPE_PRICE_MFM ? 1200 : null,
       priceId: madeForMe ? (process.env.STRIPE_PRICE_MFM || PRIX_ABO) : (PRIX_ABO || LEGACY[n]),
@@ -306,7 +315,7 @@ export default async function handler(req, res) {
    justement coûté le piège de la WebView (§8). */
 async function creerSession(o) {
   const { res, STRIPE_SECRET_KEY, token, userId, plateforme,
-          priceId, quantite, stripeMode, repas, livraison, semaines, prixUnitaire, formule } = o;
+          priceId, quantite, stripeMode, repas, livraison, semaines, prixUnitaire, formule, email } = o;
   const origin = 'https://natty-suivi.vercel.app';
   const unique = stripeMode === 'payment';
 
@@ -363,6 +372,7 @@ async function creerSession(o) {
   params.append('line_items[0][quantity]', String(quantite));
   params.append('success_url', retour('ok'));
   params.append('cancel_url', retour('annule'));
+  if (email) params.append('customer_email', email);
   params.append('metadata[user_id]', userId || '');
   params.append('metadata[type]', unique ? 'unite' : 'abonnement');
   // ⚠️ `subscription_data` n'existe QUE pour un abonnement : l'envoyer sur un

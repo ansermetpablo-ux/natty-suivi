@@ -46,7 +46,7 @@
     if (CL && !force) return CL;
     const [comptes, onb, bons, abos] = await Promise.all([
       sbTry('rpc/membres_admin', { method: 'POST', body: '{}' }),
-      sbTry('onboarding?select=user_id,prenom,nom,email,objectif_type,poids,taille,age,sexe,tdee,completed,created_at&order=created_at.desc&limit=3000'),
+      sbTry('onboarding?select=user_id,prenom,nom,email,objectif_type,poids,taille,age,sexe,tdee,objectif_valeur,regime,allergies,aliments_refuses,preparation,completed,created_at&order=created_at.desc&limit=3000'),
       sbTry('bons_commande?select=*&order=created_at.desc&limit=3000'),
       sbTry('abonnements?select=user_id,formule,statut,date_debut&order=date_debut.desc&limit=3000')
     ]);
@@ -69,7 +69,7 @@
       const prochaine = actifs.map(b => b.jour_livraison).filter(Boolean).sort()[0] || null;
       return Object.assign(f, {
         nom, email: c.email || o.email || '',
-        inscrit: !!(f.compte || f.onb), inscritLe: c.inscrit_le || o.created_at || null,
+        invite: /^invite:/.test(f.uid), inscrit: !/^invite:/.test(f.uid) && !!(f.compte || f.onb), inscritLe: c.inscrit_le || o.created_at || null,
         aCommande: f.bons.length > 0, enCours: actifs.length > 0, prochaine,
         aConfirmer: actifs.some(b => b.confirmation_statut !== 'confirmee'),
         nonNotifiee: f.bons.some(b => b.modif_non_notifiee),
@@ -108,7 +108,7 @@
       if (f.abonne) tags.push('<span class="chip ok">★ Abonné</span>');
       return '<div class="li c" data-ouvrir-client="' + esc(f.uid) + '" style="cursor:pointer"><div class="av">' + esc((f.nom[0] || '?').toUpperCase()) + '</div>'
         + '<div class="grow"><b style="font-weight:500">' + esc(f.nom) + '</b><div class="meta">' + esc(f.email || 'email inconnu')
-        + (f.inscritLe ? ' · inscrit le ' + esc(fd(String(f.inscritLe).slice(0, 10))) : ' · sans compte') + '</div></div>'
+        + (f.invite ? ' · commande sans compte' : f.inscritLe ? ' · inscrit le ' + esc(fd(String(f.inscritLe).slice(0, 10))) : ' · sans compte') + '</div></div>'
         + '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' + tags.join('') + '</span></div>';
     };
     const n = k => D.liste.filter((FILTRES.find(x => x[0] === k) || FILTRES[0])[2]).length;
@@ -136,6 +136,10 @@
     }).sort((a, b) => String(b.tete.created_at).localeCompare(String(a.tete.created_at)));
   }
 
+  /* Les plats du site portent un nom lisible (« poulet-moutarde »), pas un uuid. */
+  const UUID = /^[0-9a-f-]{36}$/i;
+  const lisible = id => { const s = String(id || '').replace(/-/g, ' '); return s && !UUID.test(String(id)) ? s.charAt(0).toUpperCase() + s.slice(1) : 'Plat'; };
+
   async function ouvrirClient(uid) {
     const D = await charger();
     const f = D.M[uid];
@@ -144,19 +148,24 @@
     const E = await chargerProd();
     const attrR = ids.length ? await sbTry('bons_attributions?bon_id=in.(' + ids.join(',') + ')&select=bon_id,recette_id,nb_portions') : { ok: true, data: [] };
     const recNom = {}; (E && E.recettes || []).forEach(r => { recNom[r.id] = r.nom; });
-    const platIds = [...new Set(f.bons.flatMap(b => (Array.isArray(b.plats) ? b.plats : []).map(p => p && p.id).filter(Boolean)))];
+    const platIds = [...new Set(f.bons.flatMap(b => (Array.isArray(b.plats) ? b.plats : []).map(p => p && p.id).filter(id => UUID.test(String(id || '')))))];
     const platR = platIds.length ? await sbTry('plats_menu?id=in.(' + platIds.join(',') + ')&select=id,nom') : { ok: true, data: [] };
     const platNom = {}; (platR.ok ? platR.data : []).forEach(p => { platNom[p.id] = p.nom; });
     const contenu = b => {
       const a = (attrR.ok ? attrR.data : []).filter(x => x.bon_id === b.id);
       if (a.length) return a.map(x => esc(recNom[x.recette_id] || 'Recette') + ' × ' + x.nb_portions).join(', ');
-      if (Array.isArray(b.plats) && b.plats.length) return b.plats.map(p => esc(platNom[p.id] || 'Plat') + ' × ' + (p.n || 1)).join(', ');
+      if (Array.isArray(b.plats) && b.plats.length) return b.plats.map(p => esc(platNom[p.id] || lisible(p.id)) + ' × ' + (p.n || 1)).join(', ');
       return '<span class="muted">non attribué</span>';
     };
     const o = f.onb || {}, c = f.compte || {};
     const derniere = f.bons.find(b => b.adresse) || {};
     const info = (k, v) => v ? '<div class="li"><div class="grow"><div class="meta">' + k + '</div><b style="font-weight:500">' + v + '</b></div></div>' : '';
-    const OBJ = { performance: 'Performance', prise_masse: 'Prise de masse', perte_poids: 'Perte de poids', bien_etre: 'Bien-être' };
+    const OBJ = { performance: 'Performance', prise_masse: 'Prise de masse', perte_poids: 'Perte de poids', bien_etre: 'Bien-être', maintien: 'Maintien / performance' };
+    const kg = Number(o.objectif_valeur) || 0;
+    let pp = o.preparation; if (typeof pp === 'string') try { pp = JSON.parse(pp); } catch (e) { pp = null; }
+    pp = pp && pp.parPlat;
+    const REG = { vege: 'Végétarien', pesce: 'Pescétarien', vegan: 'Végan' };
+    const sansQuoi = [REG[o.regime] || '', [].concat(o.allergies || []).filter(Boolean).length ? 'allergies : ' + [].concat(o.allergies).filter(Boolean).join(', ') : '', [].concat(o.aliments_refuses || []).filter(Boolean).length ? 'refuse : ' + [].concat(o.aliments_refuses).filter(Boolean).join(', ') : ''].filter(Boolean).join(' · ');
 
     const carteCommande = g => {
       const t = g.tete, r = t.confirmation_reponses || null;
@@ -189,10 +198,12 @@
     drawer('<div class="dh"><div class="av lg dk">' + esc((f.nom[0] || '?').toUpperCase()) + '</div><div><h2>' + esc(f.nom) + '</h2><p class="muted" style="margin:2px 0 0;font-size:12.5px">'
       + esc(f.email || 'email inconnu') + '</p></div><button class="x" data-close aria-label="Fermer">×</button></div>'
       + '<div class="sect" style="margin-top:6px"><h2>Informations</h2></div><div class="card"><div class="list">'
-      + info('Compte', c.inscrit_le ? 'Inscrit le ' + esc(fd(String(c.inscrit_le).slice(0, 10))) + ' · ' + esc(c.fournisseur || 'email') + (c.derniere_connexion ? ' · vu le ' + esc(fd(String(c.derniere_connexion).slice(0, 10))) : '') : 'Pas de compte (questionnaire seul)')
+      + info('Compte', c.inscrit_le ? 'Inscrit le ' + esc(fd(String(c.inscrit_le).slice(0, 10))) + ' · ' + esc(c.fournisseur || 'email') + (c.derniere_connexion ? ' · vu le ' + esc(fd(String(c.derniere_connexion).slice(0, 10))) : '') : f.invite ? 'Commande sans compte' : 'Pas de compte (questionnaire seul)')
       + info('Abonnement', f.abo ? esc((f.abo.formule || '').replace('_', ' ')) + ' · ' + esc(f.abo.statut) : '')
-      + info('Objectif', o.objectif_type ? esc(OBJ[o.objectif_type] || o.objectif_type) + (o.tdee ? ' · ' + Math.round(o.tdee) + ' kcal/j' : '') : '')
+      + info('Objectif', o.objectif_type ? esc(OBJ[o.objectif_type] || o.objectif_type) + (kg && o.poids ? ' · ' + esc(o.poids) + ' → ' + Math.round((Number(o.poids) + kg) * 10) / 10 + ' kg' : '') + (o.tdee ? ' · ' + Math.round(o.tdee) + ' kcal/j' : '') : '')
       + info('Profil', [o.sexe, o.age ? o.age + ' ans' : '', o.poids ? o.poids + ' kg' : '', o.taille ? o.taille + ' cm' : ''].filter(Boolean).map(esc).join(' · '))
+      + info('Macros par plat', pp ? [Number(pp.k) + ' kcal', Number(pp.p) + ' g prot.', Number(pp.g) + ' g gluc.', Number(pp.l) + ' g lip.'].join(' · ') : '')
+      + info('Régime et allergies', esc(sansQuoi))
       + info('Dernière adresse', derniere.adresse ? esc(derniere.adresse) : '')
       + info('Téléphone', esc((f.bons.find(b => b.contact_tel) || {}).contact_tel || ''))
       + '</div></div>'

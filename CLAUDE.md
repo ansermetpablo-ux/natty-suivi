@@ -454,6 +454,19 @@ jour et créneau → récap → Made For Me → Stripe. Logique : `assets/parcou
 - ⚠️ **Commander sans compte** : `api/checkout.js` fabrique `invite:<uuid>` côté serveur et
   ignore celui que le client enverrait. Le profil (allergies comprises) n'est rattaché qu'après
   paiement, action `invite_profil`, qui vérifie la session Stripe.
+- **L'invité donne ses informations à la FIN** (`VUES.infos`, après le récap) : prénom, email,
+  âge, taille, poids, sexe, objectif ; les macros par plat s'affichent en direct. L'email part
+  dans `customer_email` (Stripe le verrouille). Après paiement, `invite_profil` écrit
+  `onboarding` (macros dans `preparation.parPlat`), que lit la fiche client du CRM. La clé
+  `natty_parcours_paiement` n'est effacée qu'une fois le serveur servi, sinon on réessaie.
+- **Il crée son compte sur la page Merci**, et la commande l'y suit : `invite_rattacher`
+  (`rattacherInvite`, `api/_commande.js`), appelée par `login.html` et `mes-commandes.html`.
+  ⚠️ La preuve est l'EMAIL VÉRIFIÉ du jeton : si on active un jour l'auto-confirmation dans
+  Supabase, n'importe qui pourra récupérer la commande d'un autre avec son adresse.
+  ⚠️ Elle change aussi `metadata[user_id]` de l'abonnement Stripe, d'où naissent les bons
+  suivants, et le fait en premier.
+- 🔄 Un invité qui paie et ferme Stripe sans revenir : l'équipe a sa commande et son email, pas
+  son profil. On ne met pas de données de santé chez Stripe.
 - ⚠️ `onboarding.allergies` et `aliments_refuses` sont des `text[]` : envoyés en texte, ils
   faisaient refuser TOUTE la ligne du profil (corrigé dans `assets/prepa-compte.js`).
 - « Essayer » met une semaine, mais c'est un abonnement renouvelé chaque semaine : l'écran le dit.

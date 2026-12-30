@@ -81,8 +81,10 @@
     var coef = { sedentaire: 1.2, leger: 1.375, modere: 1.55, actif: 1.725 }[act];
     var o = S.objectif;
     var type = (o === 'seche' || o === 'descendre') ? 'perte_poids' : (o === 'masse' || o === 'monter') ? 'prise_masse' : 'maintien';
+    /* `parPlat` : les macros montrées au client, relues telles quelles par le CRM. */
+    var pp = null; try { if (window.NattyPrepa && NattyPrepa.complet()) pp = NattyPrepa.besoins().plat; } catch (e) {}
     var c = {
-      preparation: S, prenom: S.prenom || null, sexe: S.sexe || null, age: A || null, taille: H || null, poids: P || null,
+      preparation: Object.assign({}, S, { parPlat: pp }), prenom: S.prenom || null, sexe: S.sexe || null, age: A || null, taille: H || null, poids: P || null,
       activite: act, bmr: bmr || null, tdee: bmr ? Math.round(bmr * coef) : null,
       objectif_type: S.but ? type : null,
       objectif_valeur: S.poidsCible ? Math.round((S.poidsCible - P) * 10) / 10 : 0,

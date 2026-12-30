@@ -496,7 +496,7 @@ async function reporterPrenom() {
   } catch (e) {}
 }
 
-var SUITE_OK = /^(offre|parcours|carte|compte|madeforme|preparation|plan)\.html(\?[\w=&%.-]*)?$/;
+var SUITE_OK = /^(offre|parcours|carte|compte|madeforme|preparation|plan|mes-commandes)\.html(\?[\w=&%.-]*)?$/;
 
 // core.js renvoie ici avec ?reconnexion=1 quand il a trouvé une identité
 // héritée sans session : la personne se croyait connectée, on le lui explique.
@@ -525,6 +525,7 @@ if (new URLSearchParams(location.search).get('reconnexion') === '1') {
 async function entrerDansApp(auth) {
   if (auth && auth.access_token && window.Natty) {
     Natty.ouvrirSession(auth);
+    if (Natty.rattacherInvite) await Natty.rattacherInvite();
     await reporterPrenom();
   }
   // menu.html existe des deux côtés : à la racine c'est le fichier lui-même,

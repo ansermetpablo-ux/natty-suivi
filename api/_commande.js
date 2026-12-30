@@ -172,11 +172,61 @@ export async function profilInvite(uid, email, profil) {
   for (const k in COL_INVITE) if (typeof p[k] === 'string' && p[k].trim()) l[k] = p[k].trim().slice(0, COL_INVITE[k]);
   for (const k in NUM_INVITE) if (Number.isFinite(p[k]) && Math.abs(p[k]) <= NUM_INVITE[k]) l[k] = p[k];
   for (const k of LISTE_INVITE) if (Array.isArray(p[k])) l[k] = p[k].slice(0, 20).map(x => String(x).slice(0, 60));
-  if (email) l.email = String(email).slice(0, 200);
+  /* Le questionnaire entier (macros par plat comprises), borné : il revient au
+     client avec son compte, et le CRM y lit ce qui lui a été annoncé. */
+  if (p.preparation && typeof p.preparation === 'object' && !Array.isArray(p.preparation) && JSON.stringify(p.preparation).length < 30000) l.preparation = p.preparation;
+  if (email) l.email = String(email).trim().toLowerCase().slice(0, 200);
   const q = 'onboarding?user_id=eq.' + encodeURIComponent(uid);
   const a = await sb(q + '&select=id&limit=1');
   if (a && a[0]) { if (Object.keys(l).length) await sb('onboarding?id=eq.' + a[0].id, { method: 'PATCH', body: l }); }
   else await sb('onboarding', { method: 'POST', body: Object.assign({ user_id: uid, completed: false }, l) });
+}
+
+/* LE CLIENT CRÉE SON COMPTE APRÈS COUP : ses commandes d'invité passent au
+   compte. La preuve est l'EMAIL VÉRIFIÉ du jeton — celui de la commande, posé
+   par Stripe —, jamais un identifiant envoyé par la page.
+   ⚠️ L'abonnement Stripe d'abord : ses renouvellements créent leurs bons avec
+   metadata.user_id. La ligne onboarding en dernier : tant qu'elle reste, un
+   échec se rejoue à la connexion suivante. */
+export async function rattacherInvite(jwt) {
+  if (!jwt || !cle()) return { ok: false, status: 401 };
+  const r = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: cle(), Authorization: 'Bearer ' + jwt } });
+  const u = r.ok ? await r.json() : null;
+  if (!u || !u.id || !u.email || !(u.email_confirmed_at || u.confirmed_at)) return { ok: false, status: 401 };
+  const mail = String(u.email).trim().toLowerCase();
+  const lignes = (await sb('onboarding?user_id=like.invite:*&email=eq.' + encodeURIComponent(mail) + '&select=*&order=created_at.asc&limit=20') || [])
+    .filter(l => String(l.email || '').toLowerCase() === mail && /^invite:/.test(l.user_id));
+  let n = 0;
+  for (const uid of [...new Set(lignes.map(l => l.user_id))]) {
+    const q = 'user_id=eq.' + encodeURIComponent(uid);
+    for (const a of await sb('abonnements?' + q + '&select=id,stripe_subscription_id') || []) {
+      if (a.stripe_subscription_id) {
+        const s = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(a.stripe_subscription_id), {
+          method: 'POST', headers: { Authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ 'metadata[user_id]': u.id }).toString()
+        });
+        if (!s.ok) throw new Error('rattachement : Stripe ' + s.status);
+      }
+      /* Un membre n'a qu'une ligne d'abonnement (user_id unique) : s'il en a
+         déjà une, celle-ci garde son nom d'invité, les commandes passent. */
+      try { await sb('abonnements?id=eq.' + a.id, { method: 'PATCH', prefer: 'return=minimal', body: { user_id: u.id } }); }
+      catch (e) { if (e.status !== 409) throw e; }
+    }
+    await sb('bons_commande?' + q, { method: 'PATCH', prefer: 'return=minimal', body: { user_id: u.id } });
+    for (const l of lignes.filter(x => x.user_id === uid)) {
+      const moi = await sb('onboarding?user_id=eq.' + encodeURIComponent(u.id) + '&select=*&order=created_at.asc&limit=1');
+      if (!moi || !moi[0]) await sb('onboarding?id=eq.' + l.id, { method: 'PATCH', prefer: 'return=minimal', body: { user_id: u.id } });
+      else {
+        /* On complète ce qui manque, on n'écrase jamais ce que le membre a dit. */
+        const plus = {};
+        for (const k in l) if (['id', 'user_id', 'created_at', 'completed'].indexOf(k) < 0 && l[k] != null && moi[0][k] == null) plus[k] = l[k];
+        if (Object.keys(plus).length) await sb('onboarding?id=eq.' + moi[0].id, { method: 'PATCH', prefer: 'return=minimal', body: plus });
+        await sb('onboarding?id=eq.' + l.id, { method: 'DELETE', prefer: 'return=minimal' });
+      }
+    }
+    n++;
+  }
+  return { ok: true, status: 200, rattachees: n };
 }
 
 /* Ce que contient chaque livraison : les recettes attribuées si la cuisine les
@@ -434,6 +484,7 @@ export async function envoyerConfirmation(bonId, o) {
       + bouton(lien('valider'), 'Valider ma commande', true) + bouton(lien('modifier'), 'Modifier', false)
     : '<p style="margin:22px 0 14px;font-size:14px;line-height:1.55;color:#2d2d3a;"><b>Il nous manque vos informations de livraison.</b> Votre commande ne sera préparée qu’une fois ces informations renseignées et validées.</p>'
       + bouton(lien('modifier'), 'Renseigner ma livraison', true);
+  const invite = /^invite:/.test(tete.user_id) ? '<p style="margin:20px 0 10px;font-size:13px;line-height:1.55;color:#2d2d3a;">Créez votre compte avec cette adresse email pour retrouver votre commande et votre suivi.</p>' + bouton(ORIGIN + '/login.html?inscription=1&suite=mes-commandes.html', 'Créer mon compte', false) : '';
   const regle = '<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#9a9aaa;">Nous livrons en Île-de-France, au plus tôt ' + DELAI_JOURS + ' jours après la commande.</p>';
 
   const titres = {
@@ -478,7 +529,7 @@ export async function envoyerConfirmation(bonId, o) {
     return { ok: true, brouillon: true, to, sujet, texte: L.join('\n'), complet, lien: lien('') };
   }
 
-  const env = await envoyerEmail(to, sujet, gabarit({ titre: t[0], intro: t[1], corps: blocModifs + tableau + appel + regle }));
+  const env = await envoyerEmail(to, sujet, gabarit({ titre: t[0], intro: t[1], corps: blocModifs + tableau + appel + invite + regle }));
   if (!env.ok) throw erreur('Email non envoyé : ' + env.err, 502);
   await noterEnvoi(g, tete, o.raison);
   return { ok: true, to, complet, lien: lien('') };

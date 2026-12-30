@@ -1230,6 +1230,20 @@ var Natty = (function () {
     entetes: entetes, enTetesIA: enTetesIA, jeton: jeton, deconnecter: deconnecter,
     estConnecte: function () { return !!SESSION; },
     ouvrirSession: ecrireSession,
+    /* Les commandes passées SANS COMPTE avec le même email rejoignent le
+       compte (api/checkout.js, invite_rattacher). Une fois par visite, jamais
+       bloquant. Rend le nombre de commandes retrouvées. */
+    rattacherInvite: function () {
+      var cle = 'natty_rattache';
+      try { if (sessionStorage.getItem(cle)) return Promise.resolve(0); } catch (e) {}
+      var appel = enTetesIA().then(function (h) {
+        return fetch(API + '/api/checkout', { method: 'POST', headers: h, body: JSON.stringify({ action: 'invite_rattacher' }) });
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (d) try { sessionStorage.setItem(cle, '1'); } catch (e) {}
+        return (d && d.rattachees) || 0;
+      }).catch(function () { return 0; });
+      return Promise.race([appel, new Promise(function (f) { setTimeout(function () { f(0); }, 5000); })]);
+    },
     // Contenu du jeton courant (sub, email, user_metadata…). Relu à chaque
     // appel, contrairement à USER_ID qui est figé au chargement de la page —
     // après ouvrirSession, c'est ici qu'est la bonne valeur.

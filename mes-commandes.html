@@ -145,6 +145,7 @@ h1{font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin-
   var Q = new URLSearchParams(location.search);
   var NOUVELLE = Q.get('nouvelle') === '1';
   var ARRIVEE = Date.now();
+  var UUID = /^[0-9a-f-]{36}$/i;
   var SB_URL = 'https://hrsvcelmwdlcswwagxfa.supabase.co';
   var SB_KEY = Natty.SB_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhyc3ZjZWxtd2RsY3N3d2FneGZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3MDAwMjgsImV4cCI6MjA5MDI3NjAyOH0._M1B_FOhNcgfUaBQFmr-VMGWETui-R28RSUGG553R1w';
 
@@ -255,7 +256,7 @@ h1{font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin-
       } catch (e) {}
     }
     bons.forEach(function (b) {
-      (Array.isArray(b.plats) ? b.plats : []).forEach(function (p) { if (p && p.id) platIds[p.id] = 1; });
+      (Array.isArray(b.plats) ? b.plats : []).forEach(function (p) { if (p && UUID.test(p.id)) platIds[p.id] = 1; });
     });
     var liste = Object.keys(platIds);
     if (liste.length) {
@@ -267,13 +268,16 @@ h1{font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin-
     return { att: att, plats: plats };
   }
 
+  /* Un plat du catalogue du site porte un nom lisible en guise d'identifiant. */
+  function lisible(id) { var s = String(id || '').replace(/-/g, ' '); return s && !UUID.test(String(id)) ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
   function htmlPlats(b, D) {
     var lignes = [];
     if (Array.isArray(b.plats) && b.plats.length) {
       lignes = b.plats.map(function (p) {
         var m = D.plats[p.id] || {};
         var img = m.photo_url ? '<img src="' + ech(m.photo_url) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<i>🍽️</i>\'">' : '<i>🍽️</i>';
-        return '<div class="plat">' + img + '<span>' + ech(m.nom || 'Plat') + ' <em>× ' + (p.n || 1) + '</em></span></div>';
+        return '<div class="plat">' + img + '<span>' + ech(m.nom || lisible(p.id) || 'Plat') + ' <em>× ' + (p.n || 1) + '</em></span></div>';
       });
     } else if (D.att[b.id]) {
       lignes = D.att[b.id].map(function (a) {
@@ -371,6 +375,7 @@ h1{font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin-
     } else {
       $('iCom').textContent = (p && p.email ? 'Connecté en tant que ' + p.email + '. ' : '') + 'Toutes vos commandes Natty, dans l’app comme sur le site.';
     }
+    if (Natty.rattacherInvite) await Natty.rattacherInvite();
     var neuve = await peindre(uid);
     if (NOUVELLE && !neuve) {
       // Le webhook Stripe écrit le bon quelques secondes après le retour : on attend.

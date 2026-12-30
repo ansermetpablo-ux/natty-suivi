@@ -21,9 +21,9 @@ var CRENEAUX = ['11h30 – 13h30', '12h – 14h', '18h – 20h', '19h – 21h'];
 var CP_IDF = /^(75|77|78|91|92|93|94|95)\d{3}$/;
 var CLE = 'natty_parcours', CLE_PAIE = 'natty_parcours_paiement';
 var ETAPES = ['Plats', 'Compte', 'Durée', 'Livraison', 'Récap'];
-var RANG = { plats: 0, compte: 1, profil: 1, semaines: 2, adresse: 3, creneau: 3, recap: 4, offre: 4, expert: 4 };
+var RANG = { plats: 0, compte: 1, profil: 1, semaines: 2, adresse: 3, creneau: 3, recap: 4, infos: 4, offre: 4, expert: 4 };
 
-var E = { vue: 'plats', plats: {}, semaines: 1, formule: 'classique', expert: '', invite: false, cgv: false, rue: '', complement: '', cp: '', ville: '', date: '', creneau: '' };
+var E = { vue: 'plats', plats: {}, semaines: 1, formule: 'classique', expert: '', invite: false, email: '', cgv: false, rue: '', complement: '', cp: '', ville: '', date: '', creneau: '' };
 var EXPERTS = null, V = null;
 
 /* La page du site qui nous affiche : le paiement et login.html y reviennent. */
@@ -43,6 +43,7 @@ function nb() { var t = 0; for (var k in E.plats) t += E.plats[k]; return t; }
 function prix(f) { return PRIX[f || E.formule]; }
 function total(f) { return nb() * E.semaines * prix(f); }
 function pris() { return PLATS.filter(function (p) { return E.plats[p.id]; }); }
+var MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function connecte() { return !!(window.Natty && Natty.estConnecte()); }
 function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 3200); }
 function norm(s) { return String(s || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -79,12 +80,13 @@ function adresse() { return [E.rue, E.complement, (E.cp + ' ' + E.ville).trim()]
 
 /* ── L'ordre des étapes ─────────────────────────────────────── */
 function suite() {
-  return ['plats', connecte() ? 'profil' : 'compte', 'semaines', 'adresse', 'creneau', 'recap', E.formule === 'madeforme' ? 'expert' : 'offre'];
+  /* Sans compte, les informations se demandent à la fin, avec l'email. */
+  return ['plats', connecte() ? 'profil' : 'compte', 'semaines', 'adresse', 'creneau', 'recap'].concat(connecte() ? [] : ['infos'], E.formule === 'madeforme' ? 'expert' : 'offre');
 }
 /* La première étape qui n'est pas remplie, au plus loin jusqu'à `voulue` :
    on ne saute jamais une étape en revenant sur la page. */
 function permise(voulue) {
-  if (voulue === 'offre' || voulue === 'expert') voulue = 'recap';
+  if (voulue === 'offre' || voulue === 'expert' || voulue === 'infos') voulue = 'recap';
   if (voulue === 'compte' || voulue === 'profil') voulue = connecte() ? 'profil' : 'compte';
   if (voulue === 'plats' || nb() < MIN || nb() > MAX) return 'plats';
   if (voulue === 'compte' || voulue === 'profil') return voulue;
@@ -183,55 +185,8 @@ var VUES = {
     };
   },
 
-  profil: function () {
-    var S = P.etat(), B = [['perdre', 'Perdre du poids'], ['prendre', 'Prendre du muscle'], ['perf', 'Performance'], ['forme', 'Être en forme']];
-    var X = { prenom: S.prenom || '', age: S.age, taille: S.taille, poids: S.poids, sexe: S.sexe, but: S.but, vise: S.poidsCible };
-    function champ(k, l, u, plein) { return '<label class="' + (plein ? 'plein' : '') + '"><span class="l">' + l + '</span><span class="in"><input data-k="' + k + '" ' + (u ? 'inputmode="decimal"' : 'autocomplete="given-name" maxlength="30"') + ' value="' + esc(u ? (X[k] ? v1(X[k]) : '') : X[k]) + '">' + (u ? '<em>' + u + '</em>' : '') + '</span></label>'; }
-    function boutons(k, l, o) { return '<fieldset class="plein"><legend>' + l + '</legend><div class="opts" data-g="' + k + '">' + o.map(function (x) { return '<button type="button" class="opt" data-v="' + x[0] + '" aria-pressed="' + (X[k] === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></fieldset>'; }
-    function dePoids() { return X.but === 'perdre' || X.but === 'prendre'; }
-    function erreur() {
-      if (!X.prenom.trim()) return 'Il manque ton prénom.';
-      if (!(X.age >= 14 && X.age <= 100)) return 'Vérifie ton âge.';
-      if (!(X.taille >= 120 && X.taille <= 230)) return 'Vérifie ta taille, en centimètres.';
-      if (!(X.poids >= 35 && X.poids <= 250)) return 'Vérifie ton poids.';
-      if (!X.sexe) return 'Indique ton sexe : il change le calcul de tes besoins.';
-      if (!X.but) return 'Choisis ton objectif.';
-      if (dePoids() && !(X.vise >= 35 && X.vise <= 250)) return 'Indique ton poids visé.';
-      if (X.but === 'perdre' && X.vise >= X.poids) return 'Pour perdre du poids, vise moins que ton poids actuel.';
-      if (X.but === 'prendre' && X.vise <= X.poids) return 'Pour prendre du muscle, vise plus que ton poids actuel.';
-      return '';
-    }
-    return {
-      html: '<h1>C’est toujours toi ?</h1><p class="sous">Vérifie tes informations : tes plats sont dosés dessus.</p><div class="ch">'
-        + champ('prenom', 'Prénom', '', 1) + champ('age', 'Âge', 'ans') + champ('taille', 'Taille', 'cm') + champ('poids', 'Poids actuel', 'kg')
-        + '<div id="bv">' + champ('vise', 'Poids visé', 'kg') + '</div>' + boutons('but', 'Objectif', B)
-        + (S.sexe ? '' : boutons('sexe', 'Tu es', [['homme', 'Homme'], ['femme', 'Femme'], ['autre', 'Je préfère ne pas le dire']])) + '</div><p class="err" id="err" role="alert"></p>',
-      monter: function (el) {
-        function voir() { el.querySelector('#bv').hidden = !dePoids(); bande(); }
-        el.querySelectorAll('input[data-k]').forEach(function (i) {
-          i.addEventListener('input', function () { var k = i.getAttribute('data-k'); X[k] = k === 'prenom' ? i.value : nombre(i.value); el.querySelector('#err').textContent = ''; });
-        });
-        el.querySelectorAll('[data-g]').forEach(function (g) {
-          g.addEventListener('click', function (e) {
-            var b = e.target.closest('.opt'); if (!b) return;
-            X[g.getAttribute('data-g')] = b.getAttribute('data-v');
-            g.querySelectorAll('.opt').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-            el.querySelector('#err').textContent = ''; voir();
-          });
-        });
-        voir();
-      },
-      msg: function () { return '<strong>' + eur(nb() * prix()) + ' <small>par semaine</small></strong>' + pl(nb(), 'plat'); },
-      cta: function () { return 'Valider'; },
-      agir: function () {
-        var m = erreur(); if (m) { $('err').textContent = m; $('err').scrollIntoView({ block: 'center' }); return; }
-        S.prenom = X.prenom.trim(); S.age = Math.round(X.age); S.taille = Math.round(X.taille); S.poids = X.poids; S.sexe = X.sexe;
-        poserBut(X.but, dePoids() ? X.vise : null);
-        if (window.NattyPrepaEnvoyer) window.NattyPrepaEnvoyer();
-        avancer();
-      }
-    };
-  },
+  profil: function () { return ficheProfil(false); },
+  infos: function () { return ficheProfil(true); },
 
   semaines: function () {
     var S = P.etat(), connu = !!S.but, X = { poids: connu ? S.poids : null, vise: null };
@@ -353,6 +308,76 @@ var VUES = {
   }
 };
 
+/* Le profil : validé en tête par un membre, donné à la fin par un invité —
+   avec son email — juste avant de payer. Les macros s'affichent en direct. */
+function ficheProfil(invite) {
+  var S = P.etat(), B = [['perdre', 'Perdre du poids'], ['prendre', 'Prendre du muscle'], ['perf', 'Performance'], ['forme', 'Être en forme']];
+  var X = { prenom: S.prenom || '', age: S.age, taille: S.taille, poids: S.poids, sexe: S.sexe, but: S.but, vise: S.poidsCible, email: E.email };
+  function champ(k, l, u, plein) { return '<label class="' + (plein ? 'plein' : '') + '"><span class="l">' + l + '</span><span class="in"><input data-k="' + k + '" ' + (u ? 'inputmode="decimal"' : 'autocomplete="given-name" maxlength="30"') + ' value="' + esc(u ? (X[k] ? v1(X[k]) : '') : X[k]) + '">' + (u ? '<em>' + u + '</em>' : '') + '</span></label>'; }
+  var CHAMP_MAIL = '<label class="plein"><span class="l">Email</span><span class="in"><input data-k="email" type="email" inputmode="email" autocomplete="email" maxlength="120" value="' + esc(X.email) + '"></span></label>';
+  function boutons(k, l, o) { return '<fieldset class="plein"><legend>' + l + '</legend><div class="opts" data-g="' + k + '">' + o.map(function (x) { return '<button type="button" class="opt" data-v="' + x[0] + '" aria-pressed="' + (X[k] === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></fieldset>'; }
+  function dePoids() { return X.but === 'perdre' || X.but === 'prendre'; }
+  function erreur() {
+    if (!X.prenom.trim()) return 'Il manque ton prénom.';
+    if (invite && !MAIL.test(X.email.trim())) return 'Vérifie ton email : c’est lui qui te fera retrouver ta commande.';
+    return erreurCorps();
+  }
+  function erreurCorps() {
+    if (!(X.age >= 14 && X.age <= 100)) return 'Vérifie ton âge.';
+    if (!(X.taille >= 120 && X.taille <= 230)) return 'Vérifie ta taille, en centimètres.';
+    if (!(X.poids >= 35 && X.poids <= 250)) return 'Vérifie ton poids.';
+    if (!X.sexe) return 'Indique ton sexe : il change le calcul de tes besoins.';
+    if (!X.but) return 'Choisis ton objectif.';
+    if (dePoids() && !(X.vise >= 35 && X.vise <= 250)) return 'Indique ton poids visé.';
+    if (X.but === 'perdre' && X.vise >= X.poids) return 'Pour perdre du poids, vise moins que ton poids actuel.';
+    if (X.but === 'prendre' && X.vise <= X.poids) return 'Pour prendre du muscle, vise plus que ton poids actuel.';
+    return '';
+  }
+  function ranger() {
+    if (X.prenom.trim()) S.prenom = X.prenom.trim();
+    S.age = Math.round(X.age); S.taille = Math.round(X.taille); S.poids = X.poids; S.sexe = X.sexe;
+    poserBut(X.but, dePoids() ? X.vise : null);
+  }
+  /* Les macros d'un plat, dès que le profil suffit à les calculer. */
+  function macros(el) {
+    var m = el.querySelector('#macros'); if (erreurCorps()) { m.innerHTML = ''; return; }
+    ranger();
+    var b = P.besoins().plat;
+    m.innerHTML = '<div class="mac"><p>Chaque plat dosé pour toi</p><div><b>' + b.k + '</b><span>kcal</span></div><div><b>' + b.p + ' g</b><span>protéines</span></div><div><b>' + b.g + ' g</b><span>glucides</span></div><div><b>' + b.l + ' g</b><span>lipides</span></div></div>';
+  }
+  return {
+    html: (invite ? '<h1>On dose tes plats</h1><p class="sous">Tes informations calculent tes macros, ton email te fait retrouver ta commande.</p>' : '<h1>C’est toujours toi ?</h1><p class="sous">Vérifie tes informations : tes plats sont dosés dessus.</p>') + '<div class="ch">'
+      + champ('prenom', 'Prénom', '', 1) + (invite ? CHAMP_MAIL : '') + champ('age', 'Âge', 'ans') + champ('taille', 'Taille', 'cm') + champ('poids', 'Poids actuel', 'kg')
+      + '<div id="bv">' + champ('vise', 'Poids visé', 'kg') + '</div>' + boutons('but', 'Objectif', B)
+      + (S.sexe && !invite ? '' : boutons('sexe', 'Tu es', [['homme', 'Homme'], ['femme', 'Femme'], ['autre', 'Je préfère ne pas le dire']])) + '</div><div id="macros" aria-live="polite"></div><p class="err" id="err" role="alert"></p>'
+      + (invite ? '<p class="note">Elles servent à préparer et suivre ta commande. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>' : ''),
+    monter: function (el) {
+      function voir() { el.querySelector('#bv').hidden = !dePoids(); macros(el); bande(); }
+      el.querySelectorAll('input[data-k]').forEach(function (i) {
+        i.addEventListener('input', function () { var k = i.getAttribute('data-k'); X[k] = k === 'prenom' || k === 'email' ? i.value : nombre(i.value); el.querySelector('#err').textContent = ''; macros(el); });
+      });
+      el.querySelectorAll('[data-g]').forEach(function (g) {
+        g.addEventListener('click', function (e) {
+          var b = e.target.closest('.opt'); if (!b) return;
+          X[g.getAttribute('data-g')] = b.getAttribute('data-v');
+          g.querySelectorAll('.opt').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+          el.querySelector('#err').textContent = ''; voir();
+        });
+      });
+      voir();
+    },
+    msg: function () { return '<strong>' + eur(nb() * prix()) + ' <small>par semaine</small></strong>' + pl(nb(), 'plat'); },
+    cta: function () { return invite ? 'Continuer' : 'Valider'; },
+    agir: function () {
+      var m = erreur(); if (m) { $('err').textContent = m; $('err').scrollIntoView({ block: 'center' }); return; }
+      ranger();
+      if (invite) { E.email = X.email.trim().toLowerCase(); garder(); }
+      if (window.NattyPrepaEnvoyer) window.NattyPrepaEnvoyer();
+      avancer();
+    }
+  };
+}
+
 /* L'objectif, dans la forme du questionnaire. */
 function poserBut(but, vise) {
   var S = P.etat(), b = P.BUTS.filter(function (x) { return x.id === but; })[0];
@@ -390,7 +415,9 @@ function graphique() {
 /* ── Le paiement ────────────────────────────────────────────────
    Stripe ne s'affiche pas dans un cadre : c'est la page entière qui part. */
 async function payer(btn) {
-  if (payer.ici) return; payer.ici = true;
+  if (payer.ici) return;
+  if (!connecte() && !MAIL.test(E.email)) return aller('infos');
+  payer.ici = true;
   var txt = btn.textContent; btn.disabled = true; btn.textContent = 'Redirection…';
   var S = P.etat(), profil = Natty.profil() || {}, uid = connecte() ? (profil.sub || Natty.USER_ID || '') : '';
   try {
@@ -405,11 +432,11 @@ async function payer(btn) {
       mode: 'abonnement', repas: nb(), quantite: nb(), semaines: E.semaines, formule: E.formule,
       plats: Object.keys(E.plats).map(function (id) { return { id: id, n: E.plats[id] }; }),
       jourLivraison: d.toLocaleDateString('fr-FR', { weekday: 'long' }), dateLivraison: E.date, creneau: E.creneau, adresse: adresse(),
-      userId: uid, invite: !uid, plateforme: 'web', depuis: 'parcours', retour: RETOUR
+      userId: uid, invite: !uid, email: uid ? '' : E.email, plateforme: 'web', depuis: 'parcours', retour: RETOUR
     }) });
     var j = await r.json();
     if (!j.url) throw new Error(j.error || 'Paiement indisponible');
-    try { localStorage.setItem(CLE_PAIE, JSON.stringify({ id: j.id || '', invite: !uid })); } catch (e) {}
+    try { localStorage.setItem(CLE_PAIE, JSON.stringify({ id: j.id || '', invite: !uid, email: uid ? '' : E.email })); } catch (e) {}
     btn.outerHTML = '<a class="noir" target="_top" href="' + esc(j.url) + '">Ouvrir le paiement</a>';
     try { (CADRE ? window.top : window).location.href = j.url; } catch (e) { /* le lien ci-dessus prend le relais */ }
   } catch (e) { toast(e.message || 'Erreur réseau'); btn.disabled = false; btn.textContent = txt; }
@@ -417,18 +444,62 @@ async function payer(btn) {
 }
 
 /* ── Le retour de Stripe ────────────────────────────────────── */
-function merci() {
-  var p = {}; try { p = JSON.parse(localStorage.getItem(CLE_PAIE) || '{}'); localStorage.removeItem(CLE_PAIE); sessionStorage.removeItem(CLE); } catch (e) {}
-  /* Sans compte : les réponses utiles à la cuisine (allergies, régime,
-     besoins) rejoignent la commande une fois payée, jamais avant. */
-  if (p.invite && p.id) {
-    var S = P.etat(), c = S.sexe && window.NattyPrepaColonnes ? window.NattyPrepaColonnes(S) : null;
-    if (c) fetch(Natty.API + '/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'invite_profil', session: p.id, profil: c }) }).catch(function () {});
+function paiement(v) {
+  try {
+    if (v === null) localStorage.removeItem(CLE_PAIE); else if (v) localStorage.setItem(CLE_PAIE, JSON.stringify(v));
+    return JSON.parse(localStorage.getItem(CLE_PAIE) || '{}') || {};
+  } catch (e) { return {}; }
+}
+/* Sans compte : ses informations (besoins, allergies) rejoignent la commande
+   une fois payée, jamais avant. On garde de quoi réessayer tant que le serveur
+   ne les a pas : c'est tout ce que l'équipe saura de ce client. */
+async function envoyerInvite() {
+  var p = paiement(), S = P.etat(), c = p.invite && p.paye && p.id && S.sexe && window.NattyPrepaColonnes ? window.NattyPrepaColonnes(S) : null;
+  if (!c) return;
+  for (var k = 0; k < 3; k++) {
+    try {
+      var r = await fetch(Natty.API + '/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'invite_profil', session: p.id, profil: c }) });
+      if (r.ok) return paiement(null);
+    } catch (e) {}
+    await new Promise(function (f) { setTimeout(f, 2500); });
   }
+}
+function merci() {
+  var p = paiement(), S = P.etat();
+  try { sessionStorage.removeItem(CLE); sessionStorage.removeItem('natty_rattache'); } catch (e) {}
+  if (p.invite) { p.paye = 1; paiement(p); envoyerInvite(); } else paiement(null);
   $('haut').hidden = true; $('bande').hidden = true;
-  $('vue').innerHTML = '<section class="etroit" style="text-align:center;padding-top:6vh"><h1>Merci, c’est commandé</h1><p class="sous">Tu reçois un email avec le détail et le lien pour confirmer ou modifier ta livraison.</p><div class="pile">'
-    + (connecte() ? '<a class="noir" href="mes-commandes.html?nouvelle=1&type=abonnement">Voir mes commandes</a>' : '<a class="noir" href="login.html?inscription=1">Créer un compte</a>')
-    + '</div><p class="note">Une question, une modification, une résiliation : <a href="mailto:contact@natty-nutrition.com">contact@natty-nutrition.com</a></p></section>';
+  var tete = '<section class="etroit" style="text-align:center;padding-top:6vh"><h1>Merci, c’est commandé</h1>', pied = '<p class="note">Une question, une modification, une résiliation : <a href="mailto:contact@natty-nutrition.com">contact@natty-nutrition.com</a></p></section>';
+  if (connecte() || !p.email) {
+    $('vue').innerHTML = tete + '<p class="sous">Tu reçois un email avec le détail et le lien pour confirmer ou modifier ta livraison.</p><div class="pile">'
+      + (connecte() ? '<a class="noir" href="mes-commandes.html?nouvelle=1&type=abonnement">Voir mes commandes</a>' : '<a class="noir" href="login.html?inscription=1&suite=mes-commandes.html">Créer un compte</a>') + '</div>' + pied;
+    return;
+  }
+  /* Le compte se crée ici, avec l'email de la commande : elle y est rattachée à
+     la première connexion (action invite_rattacher, api/checkout.js). */
+  $('vue').innerHTML = tete + '<p class="sous">Dernière étape : crée ton compte pour retrouver ta commande, tes macros et ton suivi.</p><form id="fc" class="ch" style="text-align:left">'
+    + '<label class="plein"><span class="l">Email</span><span class="in"><input id="cm" type="email" autocomplete="username" readonly value="' + esc(p.email) + '"></span></label>'
+    + '<label class="plein"><span class="l">Choisis un mot de passe</span><span class="in"><input id="cp" type="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum"></span></label></form>'
+    + '<p class="err" id="err" role="alert"></p><div class="pile"><button type="submit" form="fc" class="noir" id="cc">Créer mon compte</button><a class="clair" href="login.html?suite=mes-commandes.html' + (RETOUR ? '&retour=' + encodeURIComponent(RETOUR) : '') + '">J’ai déjà un compte</a></div>' + pied;
+  $('fc').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var mdp = $('cp').value, b = $('cc'); $('err').textContent = '';
+    if (mdp.length < 8) { $('err').textContent = 'Il faut au moins 8 caractères.'; return; }
+    b.disabled = true; b.textContent = 'Création…';
+    try {
+      var r = await fetch(Natty.SB_URL + '/auth/v1/signup?redirect_to=' + encodeURIComponent('https://natty-suivi.vercel.app/login.html?oauth=1&suite=mes-commandes.html'), {
+        method: 'POST', headers: { apikey: Natty.SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: p.email, password: mdp, data: { prenom: S.prenom || '' } })
+      });
+      var d = await r.json();
+      if (!r.ok) throw new Error(r.status === 429 ? 'Trop d’essais, réessaie dans quelques minutes.' : d.msg || 'Création impossible, réessaie.');
+      if (d.access_token) { Natty.ouvrirSession(d); location.href = 'mes-commandes.html?nouvelle=1&type=abonnement'; return; }
+      /* Supabase ne dit pas qu'un compte existe : il rend une identité vide. */
+      if (Array.isArray(d.identities) && !d.identities.length) throw new Error('Tu as déjà un compte avec cet email : connecte-toi, ta commande t’y attend.');
+      $('vue').innerHTML = tete.replace('Merci, c’est commandé', 'Vérifie tes emails') + '<p class="sous">On t’a écrit à <b>' + esc(p.email) + '</b>. Ouvre le lien pour activer ton compte : ta commande y sera.</p>' + pied;
+      window.scrollTo(0, 0);
+    } catch (e) { $('err').textContent = e.message || 'Erreur réseau'; b.disabled = false; b.textContent = 'Créer mon compte'; }
+  });
 }
 
 /* ── Démarrage ──────────────────────────────────────────────── */
@@ -444,6 +515,7 @@ function merci() {
   if (SEMAINES.indexOf(+Q.get('semaines')) >= 0) E.semaines = +Q.get('semaines');
   if (location.search) try { history.replaceState(null, '', location.pathname); } catch (e) {}
   if (statut === 'ok') return merci();
+  envoyerInvite();
   if (statut === 'annule') toast('Paiement annulé, ta commande est gardée');
   aller(permise(dep ? 'plats' : Q.get('etape') || E.vue));
 })();
