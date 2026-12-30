@@ -317,6 +317,7 @@ h1{font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin-
       + (b.created_at ? (b.creneau_livraison || vive ? ' · ' : '') + 'commandée le ' + dateCommande(b.created_at) : '') + '</small></div>'
       + '<span class="pill ' + e[1] + '">' + e[0] + '</span></div>'
       + '<div class="rows">'
+      + '<div class="row"><div class="k">Référence</div><div class="v">' + ech(String(b.id || '').slice(0, 8).toUpperCase()) + '</div></div>'
       + '<div class="row"><div class="k">Commande</div><div class="v">' + (b.nb_repas || 0) + ' repas · ' + (b.type === 'unite' ? 'à l’unité' : b.type === 'abonnement' ? 'abonnement' : 'commande') + '</div></div>'
       + '<div class="row"><div class="k">Plats</div><div class="v">' + htmlPlats(b, D) + '</div></div>'
       + '<div class="row"><div class="k">Adresse</div><div class="v">' + (b.adresse ? ech(b.adresse) : '<span style="color:var(--rouge)">à renseigner</span>') + '</div></div>'

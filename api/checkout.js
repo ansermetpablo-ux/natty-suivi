@@ -6,7 +6,7 @@
    douzaine de repas. Le plafond n'est pas là pour dire ce qui est raisonnable,
    il est là pour qu'une quantité bricolée ne crée pas une session à quatre
    chiffres. */
-import { profilInvite, rattacherInvite, CRENEAUX, dateMinPour, ajouterJours, codePostal, estIDF, lireParJeton, repondre, envoyerConfirmation, envoyerAnnulation, marquerConfirmationEnvoyee, estStaff } from './_commande.js';
+import { profilInvite, rattacherInvite, retrouver, CRENEAUX, dateMinPour, ajouterJours, codePostal, estIDF, lireParJeton, repondre, envoyerConfirmation, envoyerAnnulation, marquerConfirmationEnvoyee, estStaff } from './_commande.js';
 
 import { randomUUID } from 'node:crypto';
 
@@ -40,6 +40,7 @@ function dateValide(v) {
    `action`, jamais une détection de forme.
      commande_lire     { token }                 public — la page commande.html
      commande_repondre { token, mode, …champs }  public — valider / modifier
+     commande_retrouver { email, reference? }    public — suivre.html
      commande_envoyer  { bon_id, raison, modifications? }  staff (JWT) — le CRM
                        raison 'annulation' (+ motif?) : l'email d'annulation
                        brouillon: true → le même mail en texte, SANS Resend :
@@ -51,6 +52,9 @@ async function actionCommande(req, res, body) {
       const v = await lireParJeton(body.token);
       if (!v) return res.status(404).json({ error: 'Lien inconnu ou expiré' });
       return res.status(200).json(v);
+    }
+    if (body.action === 'commande_retrouver') {
+      return res.status(200).json(await retrouver(body));
     }
     if (body.action === 'commande_repondre') {
       return res.status(200).json(await repondre(body.token, body));

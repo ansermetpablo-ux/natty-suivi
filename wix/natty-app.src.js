@@ -40,7 +40,7 @@
   var DEFAUTS = /*__DEFAUTS__*/ {};
   var ATTRIBUTS = /*__ATTRIBUTS__*/ [];
   var POLICES = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Archivo:wdth,wght@100,900;125,400;125,700;125,800;125,900&display=swap';
-  var PAGES = ['menu.html', 'suivi.html', 'parcours.html', 'offre.html', 'login.html', 'mes-commandes.html', 'cgv.html', 'cgu.html', 'confidentialite.html'];
+  var PAGES = ['menu.html', 'suivi.html', 'parcours.html', 'offre.html', 'login.html', 'mes-commandes.html', 'suivre.html', 'cgv.html', 'cgu.html', 'confidentialite.html'];
   /* La page de l'app se déduit de l'adresse de la page Wix : les attributs
      saisis dans l'éditeur Wix ne sont pas fiables (le « Nom du tag » ne
      tenait pas), l'adresse, elle, est celle qu'on choisit en créant la page. */
@@ -100,6 +100,7 @@
         var params = nom ? (h.split('?')[1] || '') : h;
         if (nom === 'commandes') page = 'mes-commandes.html';
         if (nom === 'suivi') page = 'mes-commandes.html';
+        if (nom === 'suivre') page = 'suivre.html';
         new URLSearchParams(params).forEach(function (v, k) {
           if ((k === 'statut' && /^(ok|annule)$/.test(v)) || ((k === 'inscription' || k === 'motif') && /^[\w-]{1,30}$/.test(v))) q.set(k, v);
         });
@@ -132,6 +133,11 @@
         + '<iframe class="cadre" title="Natty" allow="camera; microphone; clipboard-write; payment; geolocation; fullscreen"></iframe>'
         + '</div>';
       racine.querySelector('.cadre').src = this.adresseCadre();
+      /* Un lien du menu vers CETTE page (/commander#suivre) ne la recharge pas :
+         c'est le cadre qu'on change. */
+      window.addEventListener('hashchange', function () {
+        if (/^#(commandes|suivi|suivre)$/.test(location.hash)) racine.querySelector('.cadre').src = self.adresseCadre();
+      });
 
       // Le cadre prend toute la hauteur qui reste sous le menu.
       var nav = racine.querySelector('.nav');

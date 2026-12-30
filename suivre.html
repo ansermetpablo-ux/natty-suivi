@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Natty — Suivre ma commande</title>
+<meta name="description" content="Retrouvez votre commande Natty avec sa référence ou votre email.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F4F2">
+<link rel="icon" type="image/png" sizes="32x32" href="/natty-favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,400;125,600;125,800&family=Poppins:wght@400;500;600;700&display=swap">
+<!--
+  SUIVRE MA COMMANDE (30/12/2026). Sans compte, par référence ou par email.
+  Référence : on demande aussi l'email, et la commande s'ouvre (commande.html).
+  Email seul : le lien part à cette adresse — la page ne montre jamais une
+  commande, donc une adresse, à qui ne connaît qu'un email.
+  Tout se vérifie dans api/_commande.js (retrouver).
+-->
+<style>
+:root{
+  --ink: #0B0B0D; --gris: #45454C; --gris-2: #5D5D66; --sable: #F7F4F2; --trait: #E7E2DF; --or: #BE8E2C; --rouge: #B3261E;
+  --expo: 'Archivo', 'Arial Black', sans-serif;
+  --text: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --nacre: linear-gradient(104deg, #FDF6F5 0%, #FBF8F7 38%, #D9D9DB 62%, #F6F5F5 80%, #FDF8F7 100%);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+*{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden]{ display: none !important; }
+html{ -webkit-text-size-adjust: 100%; }
+body{ margin: 0; background: #fff; color: var(--ink); font-family: var(--text); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; touch-action: pan-x pan-y; }
+button, input{ font: inherit; color: inherit; }
+button{ cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
+a{ color: inherit; text-underline-offset: 4px; }
+:focus-visible{ outline: 2px solid var(--ink); outline-offset: 3px; }
+h1:focus{ outline: none; }
+.solo{ display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 10px; background: var(--sable); }
+.cadre .solo{ display: none; }
+.solo b{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: -.04em; font-size: 1.4rem; }
+.solo a{ text-decoration: none; font-size: .9rem; color: var(--gris); }
+main{ max-width: 1180px; margin: 0 auto; padding: clamp(26px, 4vw, 48px) 20px 190px; }
+section{ animation: entre .6s var(--ease); }
+@keyframes entre{ from{ opacity: 0; transform: translateY(16px); } }
+.etroit{ max-width: 620px; margin-inline: auto; }
+h1{ margin: 0; text-align: center; font-family: var(--expo); font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spacing: -.05em; line-height: .96; font-size: clamp(1.7rem, 4.6vw, 3.2rem); text-wrap: balance; }
+.sous{ max-width: 56ch; margin: 16px auto 0; text-align: center; color: var(--gris); }
+.noir{
+  display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 28px; border-radius: 16px; text-decoration: none; text-align: center;
+  color: #fff; font-weight: 700; font-size: .86rem; letter-spacing: .04em; text-transform: uppercase;
+  background: linear-gradient(100deg, #0B0B0D 18%, #55555B 55%, #0B0B0D 88%); background-size: 180% 100%; transition: background-position .9s ease, transform .3s ease, opacity .3s ease;
+}
+.ch{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 32px; }
+.ch label, .ch fieldset{ display: block; min-width: 0; }
+.ch .plein{ grid-column: 1 / -1; }
+.ch span.l, .ch legend{ display: block; margin-bottom: 7px; padding: 0; font-size: .86rem; font-weight: 500; }
+.ch fieldset{ border: 0; margin: 0; padding: 0; }
+.in{ position: relative; display: block; }
+.in input{ width: 100%; min-height: 56px; padding: 0 18px; border-radius: 16px; border: 1px solid #C9C2BE; background: #fff; font-size: 1rem; }
+.in input:focus{ border-color: var(--ink); outline: 1px solid var(--ink); }
+.in input[aria-invalid="true"]{ border-color: var(--rouge); }
+.in em{ position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--gris-2); }
+.err{ color: var(--rouge); font-size: .9rem; margin: 14px 0 0; }
+.note{ margin: 10px auto 0; max-width: 56ch; text-align: center; font-size: .84rem; color: var(--gris-2); }
+.noir:hover{ background-position: 90% 0; }
+.noir:active{ transform: scale(.98); }
+.noir[disabled]{ opacity: .28; pointer-events: none; }
+form .noir{ width: 100%; margin-top: 26px; }
+.lien{ font-weight: 600; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header class="solo"><b>NATTY</b><a href="https://www.natty-nutrition.com/">Retour à l’accueil</a></header>
+<main><section class="etroit" id="vue">
+  <h1>Suivre ma commande</h1>
+  <p class="sous">Entrez la référence reçue par email, ou l’email de votre commande.</p>
+  <form id="f" class="ch" novalidate>
+    <label class="plein"><span class="l">Référence ou email</span><span class="in"><input id="q" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" aria-describedby="err"></span></label>
+    <label class="plein" id="lm" hidden><span class="l">Email de la commande</span><span class="in"><input id="m" type="email" inputmode="email" autocomplete="email" maxlength="120" aria-describedby="err"></span></label>
+    <div class="plein"><p class="err" id="err" role="alert"></p><button class="noir" id="b" type="submit">Retrouver ma commande</button></div>
+  </form>
+  <p class="note">Vous avez un compte ? <a class="lien" href="mes-commandes.html">Voir toutes mes commandes</a></p>
+</section></main>
+<script>
+(function () {
+  'use strict';
+  if (window.self !== window.top) document.documentElement.classList.add('cadre');
+  var $ = function (id) { return document.getElementById(id); };
+  var MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function estRef(v) { return v.indexOf('@') < 0; }
+  $('q').addEventListener('input', function () { $('err').textContent = ''; if (!estRef(this.value)) $('lm').hidden = true; });
+  $('m').addEventListener('input', function () { $('err').textContent = ''; });
+  $('f').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var v = $('q').value.trim(), b = $('b'), corps = { action: 'commande_retrouver' };
+    function dire(t, champ) { $('err').textContent = t; $(champ).focus(); }
+    if (!v) return dire('Entrez votre référence ou votre email.', 'q');
+    if (estRef(v)) {
+      if (!/^#?[0-9a-f]{8}$/i.test(v.replace(/\s/g, ''))) return dire('Une référence compte 8 caractères, par exemple 4D01BAE6.', 'q');
+      if ($('lm').hidden) { $('lm').hidden = false; $('m').focus(); return; }
+      if (!MAIL.test($('m').value.trim())) return dire('Vérifiez votre adresse email.', 'm');
+      corps.reference = v; corps.email = $('m').value.trim();
+    } else {
+      if (!MAIL.test(v)) return dire('Vérifiez votre adresse email.', 'q');
+      corps.email = v;
+    }
+    b.disabled = true; b.textContent = 'Recherche…'; $('err').textContent = '';
+    try {
+      var r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.error || 'Recherche impossible, réessayez.');
+      if (d.token) { location.href = 'commande.html?t=' + encodeURIComponent(d.token); return; }
+      $('vue').innerHTML = '<h1 tabindex="-1">Regardez vos emails</h1><p class="sous">Si une commande est liée à <b id="qui"></b>, le lien pour la suivre et la modifier y arrive dans quelques minutes.</p>'
+        + '<p class="note">Rien reçu ? Regardez dans les indésirables, <a class="lien" href="suivre.html">essayez avec votre référence</a> ou écrivez à <a class="lien" href="mailto:contact@natty-nutrition.com">contact@natty-nutrition.com</a>.</p>';
+      $('qui').textContent = corps.email; $('vue').querySelector('h1').focus();
+      return;
+    } catch (e) { $('err').textContent = e.message === 'Failed to fetch' ? 'Pas de connexion, réessayez.' : e.message; }
+    b.disabled = false; b.textContent = 'Retrouver ma commande';
+  });
+})();
+</script>
+</body>
+</html>

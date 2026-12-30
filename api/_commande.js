@@ -33,6 +33,7 @@ const SB_URL = 'https://hrsvcelmwdlcswwagxfa.supabase.co';
 const ORIGIN = 'https://natty-suivi.vercel.app';
 const CONTACT = 'contact@natty-nutrition.com';
 export const CRENEAUX = ['11h30 – 13h30', '12h – 14h', '18h – 20h', '19h – 21h'];
+import { createHash } from 'node:crypto';
 export const DELAI_JOURS = 7;           // commande → livraison, au plus tôt
 const DELAI_MODIF = 2;                  // aujourd'hui → livraison modifiée, au plus tôt
 const FENETRE = 60;                     // une date au-delà de 60 jours est une faute de frappe
@@ -271,6 +272,9 @@ function verrou(g) {
   return '';
 }
 
+/* La référence que lit le client : le début de l'identifiant du bon. */
+export function reference(bon) { return String(bon.id || '').slice(0, 8).toUpperCase(); }
+
 /* ── Ce que la page publique affiche ─────────────────────────────────────── */
 async function vue(g) {
   const tete = g.tete, cl = await client(tete.user_id), C = await contenus(g.bons);
@@ -282,7 +286,7 @@ async function vue(g) {
     annulee: tete.statut === 'annule', motif: tete.annulation_motif || '',
     verrou: verrou(g), manque: manques(tete),
     commande: {
-      type: tete.type, nb_repas: tete.nb_repas, semaines: g.bons.length,
+      reference: reference(tete), type: tete.type, nb_repas: tete.nb_repas, semaines: g.bons.length,
       passee_le: dateParis(tete.created_at), code: tete.code_reception || ''
     },
     livraisons: g.bons.map(b => ({ date: b.jour_livraison, creneau: b.creneau_livraison, statut: b.statut, nb_repas: b.nb_repas, contenu: C[b.id] || [] })),
@@ -299,6 +303,68 @@ export async function lireParJeton(jeton) {
   const bon = await bonParJeton(jeton);
   if (!bon) return null;
   return vue(await groupeDe(bon));
+}
+
+/* ── SUIVRE MA COMMANDE (suivre.html) ──────────────────────────────────────
+   Deux façons, et aucune ne montre une commande à qui ne prouve rien — elle
+   porte une adresse, un téléphone, et se modifie :
+   · référence + email : les deux concordent, la commande s'ouvre ;
+   · email seul : le lien part À CETTE ADRESSE. La réponse est la même qu'il y
+     ait une commande ou non, sinon la page dirait qui est client. */
+const MAIL = /^[^\s@,()"*%]{1,64}@[^\s@,()"*%]{1,180}\.[^\s@,()"*%]{2,}$/;
+async function emailsDe(uid) {
+  const L = [];
+  if (!uid || /^(crm|bloc):/.test(uid)) return L;
+  (await sb('onboarding?user_id=eq.' + encodeURIComponent(uid) + '&select=email&limit=20') || []).forEach(o => L.push(o.email));
+  if (/^[0-9a-f-]{36}$/i.test(uid)) {
+    const r = await fetch(SB_URL + '/auth/v1/admin/users/' + uid, { headers: { apikey: cle(), Authorization: 'Bearer ' + cle() } });
+    if (r.ok) L.push(((await r.json()) || {}).email);
+  }
+  return L.filter(Boolean).map(e => String(e).trim().toLowerCase());
+}
+async function clientsParEmail(mail) {
+  const ids = new Set();
+  /* `_` est un joker d'ilike : on recompare après coup. */
+  (await sb('onboarding?email=ilike.' + encodeURIComponent(mail) + '&select=user_id,email&limit=100') || [])
+    .forEach(o => { if (o.user_id && String(o.email).trim().toLowerCase() === mail) ids.add(o.user_id); });
+  const r = await fetch(SB_URL + '/auth/v1/admin/users?per_page=50&filter=' + encodeURIComponent(mail), { headers: { apikey: cle(), Authorization: 'Bearer ' + cle() } });
+  if (r.ok) (((await r.json()) || {}).users || []).forEach(u => { if (String(u.email || '').toLowerCase() === mail) ids.add(u.id); });
+  return [...ids];
+}
+export async function retrouver(o) {
+  const mail = String((o && o.email) || '').trim().toLowerCase();
+  const ref = String((o && o.reference) || '').replace(/[^0-9a-z]/gi, '').toLowerCase();
+  if (!MAIL.test(mail)) throw erreur('Vérifiez votre adresse email.', 422);
+  if (ref) {
+    const inconnu = () => erreur('Aucune commande ne correspond à cette référence et à cet email.', 404);
+    if (!/^[0-9a-f]{8}$/.test(ref)) throw inconnu();
+    const r = await sb('bons_commande?id=gte.' + ref + '-0000-0000-0000-000000000000&id=lte.' + ref + '-ffff-ffff-ffff-ffffffffffff&select=' + COLS + '&limit=5');
+    for (const bon of r || []) {
+      if ((await emailsDe(bon.user_id)).indexOf(mail) >= 0) return { token: (await groupeDe(bon)).tete.confirmation_token };
+    }
+    throw inconnu();
+  }
+  if (!process.env.RESEND_API_KEY) throw erreur('L’envoi d’email est indisponible pour le moment : utilisez la référence de votre commande.', 503);
+  const ids = await clientsParEmail(mail);
+  const rows = ids.length ? await sb('bons_commande?user_id=in.(' + ids.map(i => '"' + encodeURIComponent(i) + '"').join(',') + ')&select=' + COLS + '&order=created_at.desc&limit=100') || [] : [];
+  const G = {};
+  rows.forEach(b => { const k = String(b.stripe_ref || '').split('#')[0] || b.id; (G[k] = G[k] || []).push(b); });
+  const groupes = Object.keys(G).map(k => ({ tete: G[k].find(b => b.stripe_ref === k) || G[k][0], bons: G[k] }));
+  const vifs = groupes.filter(g => g.bons.some(b => ['livre', 'annule'].indexOf(b.statut) < 0));
+  const L = (vifs.length ? vifs : groupes.slice(0, 1)).slice(0, 5);
+  if (L.length) {
+    const corps = L.map(g => {
+      const p = g.bons.filter(b => ['livre', 'annule'].indexOf(b.statut) < 0 && b.jour_livraison).map(b => b.jour_livraison).sort()[0] || g.tete.jour_livraison;
+      return '<div style="padding:0 0 14px;margin:0 0 18px;border-bottom:1px solid #eeeef2;"><div style="font-size:15px;font-weight:700;color:#1a1a2e;">Commande ' + esc(reference(g.tete)) + '</div>'
+        + '<div style="font-size:13px;color:#9a9aaa;margin:4px 0 14px;">' + esc(g.tete.nb_repas + ' repas' + (p ? ' · livraison ' + dateLongue(p) : '')) + '</div>'
+        + bouton(ORIGIN + '/commande.html?t=' + g.tete.confirmation_token, 'Suivre ou modifier', true) + '</div>';
+    }).join('') + '<p style="margin:0;font-size:12px;line-height:1.5;color:#9a9aaa;">Ce lien ouvre votre commande : ne le partagez pas. Vous n’avez rien demandé ? Ignorez cet email.</p>';
+    /* Un clic répété, ou quelqu'un qui s'acharne sur l'adresse d'un autre : un
+       seul email par tranche de 10 minutes, retenu par Resend. */
+    const unique = 'suivi-' + createHash('sha256').update(mail + Math.floor(Date.now() / 600000)).digest('hex').slice(0, 40);
+    await envoyerEmail(mail, 'Votre commande Natty', gabarit({ titre: 'Votre commande', intro: 'Suivez-la ou modifiez sa livraison en un clic.', corps }), unique);
+  }
+  return { envoye: true };
 }
 
 /* ── L'équipe, dans le CRM ───────────────────────────────────────────────── */
@@ -408,12 +474,12 @@ async function annulerHorsZone(g, saisie, cl) {
 }
 
 /* ── L'email ─────────────────────────────────────────────────────────────── */
-async function envoyerEmail(to, subject, html) {
+async function envoyerEmail(to, subject, html, cleUnique) {
   const RESEND = process.env.RESEND_API_KEY;
   if (!RESEND) return { ok: false, err: 'RESEND_API_KEY absente' };
   const FROM = process.env.RESEND_FROM || 'Natty <onboarding@resend.dev>';
   const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' },
+    method: 'POST', headers: Object.assign({ Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' }, cleUnique ? { 'Idempotency-Key': cleUnique } : {}),
     body: JSON.stringify({ from: FROM, to: [to], subject, html, reply_to: CONTACT })
   });
   if (!r.ok) { const t = await r.text(); console.log('email commande — %s', t.slice(0, 200)); return { ok: false, err: t.slice(0, 300) }; }
@@ -465,6 +531,7 @@ export async function envoyerConfirmation(bonId, o) {
     return (g.bons.length > 1 ? '<div style="color:#9a9aaa;font-weight:500;font-size:12px;margin-top:' + (i ? '8px' : '0') + ';">Semaine ' + (i + 1) + (b.jour_livraison ? ' · ' + esc(dateLongue(b.jour_livraison)) : '') + '</div>' : '') + items;
   }).join('');
   const tableau = '<table style="border-collapse:collapse;width:100%;">'
+    + ligne('Référence', esc(reference(tete)))
     + ligne('Commande', esc((tete.type === 'unite' ? 'À l’unité' : 'Abonnement') + ' · ' + tete.nb_repas + ' repas' + (g.bons.length > 1 ? ' × ' + g.bons.length + ' semaines' : '')))
     + ligne('Au menu', contenuHtml)
     + ligne('Livraison', tete.jour_livraison ? esc(dateLongue(tete.jour_livraison)) + (tete.creneau_livraison ? ' · ' + esc(tete.creneau_livraison) : ' · créneau ' + manque) : manque)
@@ -505,7 +572,8 @@ export async function envoyerConfirmation(bonId, o) {
     L.push('Bonjour' + (cl.prenom ? ' ' + cl.prenom : '') + ',', '');
     L.push(o.raison === 'modification' ? 'Notre équipe a modifié votre commande Natty.' : 'Voici le récapitulatif de votre commande Natty.');
     if (o.raison === 'modification' && modifs.length) { L.push('', 'Ce qui a changé :'); modifs.forEach(x => L.push('• ' + x)); }
-    L.push('', 'Commande : ' + (tete.type === 'unite' ? 'à l’unité' : 'abonnement') + ' · ' + tete.nb_repas + ' repas' + (g.bons.length > 1 ? ' × ' + g.bons.length + ' semaines' : ''));
+    L.push('', 'Référence : ' + reference(tete));
+    L.push('Commande : ' + (tete.type === 'unite' ? 'à l’unité' : 'abonnement') + ' · ' + tete.nb_repas + ' repas' + (g.bons.length > 1 ? ' × ' + g.bons.length + ' semaines' : ''));
     L.push('Au menu :');
     g.bons.forEach((b, i) => {
       const c = C[b.id] || [];

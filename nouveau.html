@@ -49,6 +49,7 @@
       <a href="#tarifs">Les formules</a>
       <a href="#fonctionnement">Le fonctionnement</a>
       <a href="entreprises.html">Entreprises</a>
+      <a data-parcours="suivi" href="https://natty-suivi.vercel.app/suivre.html">Suivre ma commande</a>
       <a id="lienCompte" href="https://natty-suivi.vercel.app/compte.html">Me connecter</a>
     </nav>
     <a class="btn primary sm" id="navCommander" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html">Commander</a>
@@ -189,6 +190,13 @@
     </div>
     <a class="na-noir na-plan" data-parcours="analyse" href="https://natty-suivi.vercel.app/preparation.html?suite=plan.html">Recevoir mon plan gratuit</a>
   </section>
+
+  <!-- ═══ SUIVRE MA COMMANDE ═══ -->
+  <section class="na-suivre" id="suivre">
+    <h2 class="na-titre" data-rv>Déjà commandé&nbsp;?</h2>
+    <p>Retrouvez votre commande avec sa référence ou votre email, suivez-la et modifiez sa livraison.</p>
+    <a class="na-noir" data-parcours="suivi" href="https://natty-suivi.vercel.app/suivre.html">Suivre ma commande</a>
+  </section>
 </main>
 
 <footer class="pied-clair">
@@ -203,6 +211,7 @@
         <ul>
           <li><a href="#tarifs">Les formules</a></li>
           <li><a data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats">Commander</a></li>
+          <li><a data-parcours="suivi" href="https://natty-suivi.vercel.app/suivre.html">Suivre ma commande</a></li>
           <li><a data-parcours="analyse" href="https://natty-suivi.vercel.app/preparation.html?suite=plan.html">Tester ma préparation</a></li>
           <li><a href="https://apps.apple.com/fr/app/natty-nutrition/id6805629752">Application iPhone</a></li>
           <li><a href="entreprises.html">Pour les entreprises</a></li>
@@ -284,7 +293,7 @@ try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e
 </script>
 <script>
 /* ── Le parcours, sous le menu ───────────────────────────────
-   data-parcours = plats | objectif | analyse, plus ses paramètres. */
+   data-parcours = plats | objectif | analyse | suivi, plus ses paramètres. */
 (function () {
   var sec = document.getElementById('parcours'), acc = document.getElementById('top'), nav = document.getElementById('nav'), cmd = document.getElementById('navCommander');
   var pied = document.querySelector('footer'), cadre = null;
@@ -295,7 +304,7 @@ try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e
   var RETOUR = chezNous ? '' : 'retour=' + encodeURIComponent(location.origin + '/commander');
   function adresse(v) {
     var i = v.indexOf('&'), nom = i < 0 ? v : v.slice(0, i), q = i < 0 ? '' : v.slice(i + 1);
-    var p = { plats: ['parcours.html', 'depart=plats'], objectif: ['preparation.html', 'parcours=commande'], analyse: ['preparation.html', 'suite=plan.html'], reprise: ['parcours.html', ''] }[nom] || ['parcours.html', ''];
+    var p = { plats: ['parcours.html', 'depart=plats'], objectif: ['preparation.html', 'parcours=commande'], analyse: ['preparation.html', 'suite=plan.html'], suivi: ['suivre.html', ''], reprise: ['parcours.html', ''] }[nom] || ['parcours.html', ''];
     var l = [p[1], q, RETOUR].filter(Boolean).join('&');
     return BASE + p[0] + (l ? '?' + l : '');
   }

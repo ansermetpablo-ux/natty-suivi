@@ -49,6 +49,8 @@ export const LIENS = {
   // créer. ⚠️ Un `#` et pas un `?` : Wix sert une page VIDE dès qu'une adresse
   // porte une requête. ⚠️ Pas /suivi : cette page Wix s'affiche vide (23/11/2026).
   'https://natty-suivi.vercel.app/mes-commandes.html':   { attribut: 'lien-commandes', defaut: '/commander#commandes' },
+  // « Suivre ma commande » : par référence ou par email, sans compte.
+  'https://natty-suivi.vercel.app/suivre.html':          { attribut: 'lien-suivre',   defaut: '/commander#suivre' },
   'https://natty-suivi.vercel.app/cgv.html':             { attribut: 'lien-cgv',      defaut: '/cgv' },
   'https://natty-suivi.vercel.app/cgu.html':             { attribut: 'lien-cgu',      defaut: '/cgu' },
   'https://natty-suivi.vercel.app/confidentialite.html': { attribut: 'lien-confidentialite', defaut: '/confidentialite' },

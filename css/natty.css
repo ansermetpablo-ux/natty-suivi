@@ -726,7 +726,10 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 /* ── Le menu, clair ──────────────────────────────────────── */
 .nav-clair{ background: rgba(247,244,242,.86); border-bottom-color: rgba(11,11,13,.07); color: #0B0B0D; }
 .nav-clair .wordmark{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: -.04em; font-size: 1.5rem; }
-.nav-clair .nav-links a{ color: #4A4A52; }
+.nav-clair .nav-links a{ color: #4A4A52; white-space: nowrap; }
+.nav-clair .btn{ white-space: nowrap; flex: none; }
+@media (min-width: 861px){ .nav-clair .nav-links{ min-width: 0; gap: 0; overflow-x: auto; scrollbar-width: none; } .nav-clair .nav-links a{ flex: none; font-size: .9rem; padding-inline: 11px; } }
+@media (min-width: 861px) and (max-width: 1080px){ .nav-clair .nav-in{ gap: 10px; } .nav-clair .nav-links a{ font-size: .8rem; padding-inline: 6px; } }
 .nav-clair .nav-links a:hover{ color: #0B0B0D; background: rgba(11,11,13,.06); }
 .nav-clair .btn.primary{ background: linear-gradient(100deg, #0B0B0D 20%, #4B4B50 58%, #0B0B0D 90%); color: #fff; }
 /* ── Le parcours, sous le menu (nouveau.html, #parcours) ─── */
@@ -989,6 +992,9 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 .e-glory > b{ font-weight: 700; font-size: 1.5rem; letter-spacing: .16em; margin: 0 -.16em 6px 0; }
 .e-kick > b{ font-stretch: 100%; font-size: 1.65rem; letter-spacing: -.05em; transform: skewX(-12deg); margin-bottom: 5px; }
 .e-muay > b{ font-weight: 400; font-size: 1.42rem; letter-spacing: -.04em; margin-bottom: 6px; }
+.na-suivre{ text-align: center; padding: clamp(60px, 7vw, 100px) 20px; background: #F7F4F2; }
+.na-suivre .na-titre{ font-size: clamp(1.7rem, 3.4vw, 3rem); }
+.na-suivre p{ max-width: 46ch; margin: 16px auto 28px; color: #45454C; }
 .na-plan{ margin-top: clamp(44px, 5vw, 66px); }
 @media (max-width: 600px){ .ep a{ flex-basis: calc(50% - 5px); min-width: 0; min-height: 92px; padding: 8px 4px; } .e-atx > b, .e-mma > b{ font-size: 1.9rem; } .e-ceint > b{ font-size: .92rem; padding-inline: 9px; } .e-france > b, .e-kick > b{ font-size: 1.3rem; } .e-league > b{ font-size: 1.2rem; } }
 

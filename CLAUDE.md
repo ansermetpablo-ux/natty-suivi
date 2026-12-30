@@ -465,6 +465,14 @@ jour et créneau → récap → Made For Me → Stripe. Logique : `assets/parcou
   Supabase, n'importe qui pourra récupérer la commande d'un autre avec son adresse.
   ⚠️ Elle change aussi `metadata[user_id]` de l'abonnement Stripe, d'où naissent les bons
   suivants, et le fait en premier.
+- **« Suivre ma commande »** (`suivre.html`, 30/12/2026) : menu, bas de l'accueil et pied de page
+  (`data-parcours="suivi"`), `/commander#suivre` sur Wix. Action `commande_retrouver`
+  (`retrouver`, `api/_commande.js`), qui mène à `commande.html` (avancement + modifier).
+  La référence = les 8 premiers caractères de l'id du bon, écrite dans l'email de confirmation.
+  ⚠️ Référence : l'email est demandé aussi. Email seul : le lien part à l'adresse, et la réponse
+  est la même qu'une commande existe ou non. Ne jamais ouvrir une commande sur un seul des deux :
+  elle porte une adresse et se modifie.
+  ⚠️ `confirm()` ne s'ouvre pas dans le cadre du site : une annulation se confirme en touchant deux fois.
 - 🔄 Un invité qui paie et ferme Stripe sans revenir : l'équipe a sa commande et son email, pas
   son profil. On ne met pas de données de santé chez Stripe.
 - ⚠️ `onboarding.allergies` et `aliments_refuses` sont des `text[]` : envoyés en texte, ils

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <title>Natty · Ma commande</title>
@@ -7,8 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <script src="/assets/zoom.js"></script>
-<script src="/assets/theme.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!--
   La page du lien reçu par email après une commande : le client y VALIDE ou
   MODIFIE la date et le lieu de livraison — ou les renseigne s'ils manquent.
@@ -22,23 +21,16 @@
 -->
 <style>
 :root{
-  --bg:#f0f0f3; --card:#ffffff; --ink:#1a1a2e; --on-ink:#ffffff; --txt:#2d2d3a;
-  --muted:#9a9aaa; --line:#e4e4ea; --vert:#34c759; --rouge:#ff3b30; --ambre:#ff9500;
-  --so:6px 6px 16px rgba(174,174,192,.42),-6px -6px 16px rgba(255,255,255,.88);
-  --si:inset 3px 3px 8px rgba(174,174,192,.35),inset -3px -3px 8px rgba(255,255,255,.85);
-}
-:root[data-theme="dark"]{
-  --bg:#0e0e11; --card:#1c1c22; --ink:#f0f0f4; --on-ink:#101014; --txt:#e9e9ef;
-  --muted:#8e8e99; --line:#2a2a32; --vert:#32d74b; --rouge:#ff453a; --ambre:#ffb340;
-  --so:6px 6px 16px rgba(0,0,0,.55),-6px -6px 16px rgba(255,255,255,.035);
-  --si:inset 3px 3px 8px rgba(0,0,0,.5),inset -3px -3px 8px rgba(255,255,255,.03);
+  --bg:#ffffff; --card:#f7f4f2; --ink:#0b0b0d; --on-ink:#ffffff; --txt:#0b0b0d;
+  --muted:#5d5d66; --line:#e7e2df; --vert:#1f8a3f; --rouge:#b3261e; --ambre:#9a6a12;
+  --so:none; --si:inset 0 0 0 1px #c9c2be;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:"DM Sans",-apple-system,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding:0 16px 140px}
+body{font-family:Poppins,-apple-system,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding:0 16px 140px}
 .col{max-width:520px;margin:0 auto}
 .top{padding:calc(22px + env(safe-area-inset-top,0px)) 4px 6px}
 .kick{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--muted)}
-h1{font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.02em;color:var(--txt);margin-top:8px}
+h1{font-family:Archivo,"Arial Black",sans-serif;font-stretch:125%;font-size:27px;line-height:1;font-weight:800;letter-spacing:-.05em;text-transform:uppercase;color:var(--txt);margin-top:8px}
 .intro{font-size:15px;line-height:1.5;color:var(--muted);margin-top:8px}
 .card{background:var(--card);border-radius:24px;box-shadow:var(--so);padding:20px;margin-top:18px}
 .card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:12px}
@@ -91,6 +83,15 @@ input:focus,textarea:focus{box-shadow:var(--si),0 0 0 2px var(--ink)}
 @keyframes trace{to{stroke-dashoffset:0}}
 .note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:16px;padding:0 4px}
 .err{color:var(--rouge);font-size:13.5px;font-weight:600;margin-top:12px;min-height:1px}
+.suivi{display:flex;align-items:flex-start;margin-top:4px}
+.suivi .et{flex:none;width:58px;text-align:center;font-size:10.5px;line-height:1.25;color:var(--muted)}
+.suivi .et i{display:grid;place-items:center;width:26px;height:26px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:12px;font-weight:700;border:2px solid var(--line)}
+.suivi .fait i{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.suivi .cours{color:var(--txt);font-weight:600}
+.suivi .cours i{border-color:var(--ink)}
+.suivi .tr{flex:1;height:2px;margin:12px -14px 0;background:var(--line)}
+.suivi .tr.fait{background:var(--ink)}
+.autre{display:inline-block;color:inherit;font-weight:600;text-underline-offset:4px}
 .load{padding:80px 0;text-align:center;color:var(--muted)}
 </style>
 </head>
@@ -132,10 +133,20 @@ function contenuHTML() {
     return '<div class="sem">' + (V.livraisons.length > 1 ? '<b>Semaine ' + (i + 1) + (l.date ? ' · ' + esc(dl(l.date)) : '') + '</b>' : '') + items + '</div>';
   }).join('');
 }
+/* Où en est la prochaine livraison : les mêmes étapes que mes-commandes.html. */
+const ETAPES = ['Reçue', 'Validée', 'En cuisine', 'En livraison', 'Livrée'];
+function suiviHTML() {
+  if (V.annulee) return '';
+  const l = V.livraisons.find(x => ['livre', 'annule'].indexOf(x.statut) < 0) || V.livraisons[V.livraisons.length - 1];
+  const r = { livre: 4, en_livraison: 3, en_production: 2 }[l.statut] || (V.statut === 'confirmee' ? 1 : 0);
+  return '<div class="card"><h2>' + (V.livraisons.length > 1 && l.date ? 'Livraison du ' + esc(dl(l.date).toLowerCase()) : 'Avancement') + '</h2><div class="suivi" role="img" aria-label="Avancement : ' + ETAPES[r] + '">'
+    + ETAPES.map((e, i) => (i ? '<div class="tr' + (i <= r ? ' fait' : '') + '"></div>' : '') + '<div class="et ' + (i < r || r === 4 ? 'fait' : i === r ? 'cours' : '') + '"><i>' + (i < r || r === 4 ? '✓' : i + 1) + '</i>' + e + '</div>').join('') + '</div></div>';
+}
 function recapHTML() {
   const L = V.livraison, manque = '<span class="manque">à renseigner</span>';
   const ligne = (k, v) => '<div class="row"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
   return '<div class="card"><h2>Votre commande</h2><div class="rows">'
+    + (V.commande.reference ? ligne('Référence', esc(V.commande.reference)) : '')
     + ligne('Formule', esc((V.commande.type === 'unite' ? 'À l’unité' : 'Abonnement') + ' · ' + V.commande.nb_repas + ' repas' + (V.commande.semaines > 1 ? ' × ' + V.commande.semaines + ' semaines' : '')) + '<small>Passée le ' + esc(dl(V.commande.passee_le).toLowerCase()) + '</small>')
     + ligne('Au menu', contenuHTML())
     + '</div></div>'
@@ -164,7 +175,7 @@ function rendre() {
   app.innerHTML = '<div class="top"><div class="kick">Natty</div>'
     + (ok ? '<div class="done" style="margin-top:12px"><svg class="vok" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25"/><path d="M17 29l7 7 15-16"/></svg><h1 style="margin:0">Commande confirmée</h1></div><p class="intro">' + prenom + 'merci ! Nous préparons votre commande pour le ' + esc(dl(V.livraison.date).toLowerCase()) + '.</p>'
       : '<h1>Confirmez votre commande</h1><p class="intro">' + prenom + 'vérifiez la date et le lieu de livraison, puis validez.</p>')
-    + '</div>' + recapHTML()
+    + '</div>' + suiviHTML() + recapHTML()
     + (V.verrou ? '<div class="alerte info">' + esc(V.verrou) + '</div>' : '')
     + '<p class="note">Nous livrons en Île-de-France, au plus tôt ' + V.regles.delai + ' jours après la commande.</p>';
   const mod = V.verrou ? '' : '<button class="btn" id="bMod">Modifier</button>';
@@ -189,7 +200,7 @@ function rendreFormulaire() {
 function formulaireHTML() {
   return '<div class="card"><h2>Date de livraison</h2><div id="cal"></div>'
     + '<p class="note" style="margin:12px 0 0;padding:0">Au plus tôt le ' + esc(dl(V.regles.date_min).toLowerCase()) + ' — ' + V.regles.delai + ' jours après votre commande.</p>'
-    + (V.commande.semaines > 1 ? '<p class="note" style="margin:6px 0 0;padding:0">Les ' + (V.commande.semaines - 1) + ' livraisons suivantes se décalent d’autant, une par semaine.</p>' : '')
+    + (V.commande.semaines > 1 ? '<p class="note" style="margin:6px 0 0;padding:0">' + (V.commande.semaines > 2 ? 'Les ' + (V.commande.semaines - 1) + ' livraisons suivantes se décalent' : 'La livraison suivante se décale') + ' d’autant, une par semaine.</p>' : '')
     + '</div>'
     + '<div class="card"><h2>Créneau</h2><div class="crens" id="crens"></div></div>'
     + '<div class="card"><h2>Adresse</h2>'
@@ -246,9 +257,15 @@ function majBarre() {
   $('#bRet') && ($('#bRet').onclick = () => { ACTION = ''; F = {}; rendre(); scrollTo(0, 0); });
   $('#bEnv').onclick = envoyer;
 }
+/* Annuler se confirme en touchant deux fois : `confirm()` ne s'ouvre pas dans
+   le cadre du site, et le bouton restait sans effet. */
+function sur(b, texte) {
+  if (!b || b.dataset.sur) return true;
+  b.dataset.sur = 1; b.textContent = texte; return false;
+}
 async function envoyer() {
   if (!complet() || envoi) return;
-  if (horsZone() && !confirm('Cette adresse est hors Île-de-France : votre commande sera annulée. Confirmer ?')) return;
+  if (horsZone() && !sur($('#bEnv'), 'Toucher encore pour annuler')) return;
   envoi = true; majBarre(); $('#err').textContent = '';
   try {
     V = await api(Object.assign({ action: 'commande_repondre', token: TOKEN, mode: 'modifier' }, {
@@ -260,7 +277,7 @@ async function envoyer() {
 
 async function valider() {
   if (envoi) return;
-  if (!estIDF((V.livraison.cp || '').trim()) && !confirm('Votre adresse est hors Île-de-France : votre commande sera annulée. Confirmer ?')) return;
+  if (!estIDF((V.livraison.cp || '').trim()) && !sur($('#bVal'), 'Hors Île-de-France : toucher encore pour annuler')) return;
   envoi = true; const b = $('#bVal'); if (b) { b.disabled = true; b.textContent = 'Validation…'; }
   try { V = await api({ action: 'commande_repondre', token: TOKEN, mode: 'valider' }); envoi = false; ACTION = ''; rendre(); }
   catch (e) { envoi = false; if (b) { b.disabled = false; b.textContent = 'Valider'; } alerteErreur(e.message); }
@@ -271,9 +288,9 @@ function alerteErreur(m) {
 }
 
 (async () => {
-  if (!TOKEN) { $('#app').innerHTML = '<div class="top"><div class="kick">Natty</div><h1>Lien incomplet</h1><p class="intro">Ouvrez le lien reçu par email, en entier. Une question ? contact@natty-nutrition.com</p></div>'; return; }
+  if (!TOKEN) { $('#app').innerHTML = '<div class="top"><div class="kick">Natty</div><h1>Lien incomplet</h1><p class="intro">Ouvrez le lien reçu par email, en entier, ou retrouvez votre commande avec sa référence.</p><p class="intro"><a class="autre" href="suivre.html">Suivre ma commande</a></p></div>'; return; }
   try { V = await api({ action: 'commande_lire', token: TOKEN }); }
-  catch (e) { $('#app').innerHTML = '<div class="top"><div class="kick">Natty</div><h1>Commande introuvable</h1><p class="intro">' + esc(e.message) + '. Une question ? contact@natty-nutrition.com</p></div>'; return; }
+  catch (e) { $('#app').innerHTML = '<div class="top"><div class="kick">Natty</div><h1>Commande introuvable</h1><p class="intro">' + esc(e.message) + '. Une question ? contact@natty-nutrition.com</p><p class="intro"><a class="autre" href="suivre.html">Suivre ma commande</a></p></div>'; return; }
   // Retirer `a=` de la barre d'adresse : recharger la page ne doit pas
   // revalider ni rouvrir le formulaire. Le jeton reste, sans lui un simple
   // rechargement perdrait la commande.
