@@ -12,7 +12,7 @@
    panneau qu'il vient d'ouvrir ; sinon les panneaux se relaient sans fin. */
 .obj{
   --t: 1.35s cubic-bezier(.55,.05,.1,1); --pente: 2.3vw;
-  position: relative; overflow: hidden; padding: 0; background: #fff;
+  position: relative; overflow: hidden; padding: 0; background: var(--fond, #fff);
   height: clamp(500px, 49vw, 780px);
 }
 .obj-p{

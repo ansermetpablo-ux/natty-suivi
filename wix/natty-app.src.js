@@ -110,6 +110,7 @@
       if (q.get('inscription') === '1' || q.get('motif')) page = 'login.html';
       if (q.get('vue') === 'commandes') { page = 'mes-commandes.html'; q.delete('vue'); }
       q.set('retour', location.origin + location.pathname);
+      q.set('theme', this.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 
       // Retour de Google ou d'Apple : les jetons sont dans NOTRE fragment.
       var fragment = '';
@@ -132,6 +133,7 @@
         + '<div class="n-page">' + menu
         + '<iframe class="cadre" title="Natty" allow="camera; microphone; clipboard-write; payment; geolocation; fullscreen"></iframe>'
         + '</div>';
+      this.theme(racine);
       racine.querySelector('.cadre').src = this.adresseCadre();
       /* Un lien du menu vers CETTE page (/commander#suivre) ne la recharge pas :
          c'est le cadre qu'on change. */
@@ -151,17 +153,30 @@
         var lc = racine.getElementById('lienCompte');
         if (lc && localStorage.getItem('natty-connecte')) lc.textContent = 'Mon profil';
       } catch (e) {}
+    }
 
-      // Le bouton de thème du menu : même mémoire que le site.
-      try { var s = localStorage.getItem('natty-theme'); if (s) this.setAttribute('data-theme', s); } catch (e) {}
-      var b = racine.getElementById('themeBtn');
+    /* Jour / nuit : même mémoire et même règle que l'accueil (nouveau.html). */
+    theme(racine) {
+      var self = this, m = null, b = racine.getElementById('themeBtn'), page = document.documentElement;
+      try { m = matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
+      function choix() { try { var v = localStorage.getItem('natty-theme'); return v === 'dark' || v === 'light' ? v : ''; } catch (e) { return ''; } }
+      function systeme() { return m && m.matches ? 'dark' : 'light'; }
+      function poser(t) {
+        self.setAttribute('data-theme', t);
+        page.setAttribute('data-natty-theme', t);
+        if (b) b.setAttribute('aria-label', t === 'dark' ? 'Passer en mode jour' : 'Passer en mode nuit');
+        try { racine.querySelector('.cadre').contentWindow.postMessage({ nattyTheme: t }, '*'); } catch (e) {}
+      }
+      var st = document.createElement('style');
+      st.textContent = 'html[data-natty-theme="dark"],html[data-natty-theme="dark"] body,html[data-natty-theme="dark"] .wixui-page,html[data-natty-theme="dark"] [id^="bgLayers_"] div{background-color:#0E0E11!important}';
+      document.head.appendChild(st);
+      poser(choix() || systeme());
       if (b) b.addEventListener('click', function () {
-        var sombre = self.getAttribute('data-theme') === 'dark'
-          || (!self.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
-        var suivant = sombre ? 'light' : 'dark';
-        self.setAttribute('data-theme', suivant);
-        try { localStorage.setItem('natty-theme', suivant); } catch (e) {}
+        var t = self.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('natty-theme', t); } catch (e) {}
+        poser(t);
       });
+      if (m && m.addEventListener) m.addEventListener('change', function () { if (!choix()) poser(systeme()); });
     }
   }
   customElements.define(BALISE, NattyApp);

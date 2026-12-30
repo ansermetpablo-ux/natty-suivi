@@ -1,0 +1,56 @@
+/* ═══════════════════════════════════════════════════════════
+   Natty — le mode nuit du SITE et du parcours de commande (30/12/2026).
+   Chargé par l'accueil (donc par les composants Wix), parcours.html,
+   preparation.html, suivre.html, commande.html, compte.html et plan.html.
+
+   Le bloc clair ne définit que les jetons NOUVEAUX : chaque page garde ses
+   couleurs de jour. Le bloc sombre redéfinit tout. L'attribut data-theme est
+   posé par assets/theme.js (pages Vercel) ou par le script du menu (Wix).
+
+   Toute nouvelle couleur de ces pages passe par un jeton. Restent en dur :
+   ce qui repose sur une photo, et les panneaux d'objectif.
+   ═══════════════════════════════════════════════════════════ */
+:root{
+  --fond: #fff;            /* la page */
+  --encre: #0B0B0D;        /* le texte fort, les aplats noirs */
+  --sur-encre: #fff;       /* ce qui se pose sur --encre */
+  --encre-2: #3A3A40;      /* un aplat --encre survolé */
+  --t2: #45454C; --t3: #5D5D66;
+  --plage: #F7F4F2;        /* bandes et cartes douces */
+  --filet: rgba(11,11,13,.1);
+  --bord: #C9C2BE;         /* contour des champs */
+  --photo: #F7F4F2;        /* sous les photos de plats, en multiply */
+  --voile: rgba(255,255,255,.92); --voile-0: rgba(255,255,255,0);
+  --voile-nav: rgba(247,244,242,.86); --survol: rgba(11,11,13,.06);
+  --nacre: linear-gradient(104deg, #FDF6F5 0%, #FBF8F7 38%, #D9D9DB 62%, #F6F5F5 80%, #FDF8F7 100%);
+  --plaque: radial-gradient(130% 105% at 4% 0%, #FEF7F6 40%, #D8D8DA 60%, #F4F3F3 74%, #FEF8F7 100%);
+  --plaque-2: radial-gradient(130% 105% at 96% 100%, #FEF6F5 40%, #D8D8DA 60%, #F7F6F6 74%, #fff 100%);
+  --metal: linear-gradient(100deg, #0B0B0D 18%, #55555B 55%, #0B0B0D 88%);
+  --reflet: #fff; --eclat: rgba(255,255,255,.95); --lisere: rgba(11,11,13,.04);
+  --aura: radial-gradient(circle, rgba(236,222,216,.55), rgba(247,244,242,0) 58%);
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --fond: #0E0E11; --encre: #F4F4F7; --sur-encre: #0E0E11; --encre-2: #D2D2D9;
+  --t2: #BDBDC6; --t3: #9C9CA7;
+  --plage: #1A1A1F; --filet: rgba(244,244,247,.13); --bord: #4C4C57;
+  --photo: #E9E4E0;
+  --voile: rgba(14,14,17,.9); --voile-0: rgba(14,14,17,0);
+  --voile-nav: rgba(14,14,17,.84); --survol: rgba(244,244,247,.09);
+  /* La nacre devient un métal sombre, l'aplat noir un métal clair. */
+  --nacre: linear-gradient(104deg, #1D1D22 0%, #222228 38%, #4A4A54 62%, #26262C 80%, #1D1D22 100%);
+  --plaque: radial-gradient(130% 105% at 4% 0%, #1A1A1F 40%, #43434C 60%, #222227 74%, #1A1A1F 100%);
+  --plaque-2: radial-gradient(130% 105% at 96% 100%, #1A1A1F 40%, #43434C 60%, #222227 74%, #1A1A1F 100%);
+  --metal: linear-gradient(100deg, #F4F4F7 18%, #A9A9B3 55%, #F4F4F7 88%);
+  --reflet: rgba(255,255,255,.09); --eclat: rgba(255,255,255,.13); --lisere: rgba(255,255,255,.08);
+  --aura: radial-gradient(circle, rgba(96,88,92,.24), rgba(14,14,17,0) 58%);
+
+  /* Les jetons propres aux pages. */
+  --bg: #0E0E11; --ink: #F4F4F7; --on-ink: #0E0E11; --muted: #9C9CA7; --line: #2C2C35;
+  --surface: #17171B; --surface-2: #1F1F26;
+  --faded: #1A1A1F; --faded-2: #34343D;
+  --card: #1A1A1F; --txt: #F4F4F7; --si: inset 0 0 0 1px #4C4C57;
+  --gris: #BDBDC6; --gris-2: #9C9CA7; --sable: #1A1A1F; --trait: #2C2C35;
+  --or: #D9A94A; --rouge: #FF7A70; --vert: #3DDC62; --ambre: #FFB340;
+  --green: #3DDC62; --amber: #FFB340; --red: #FF7A70;
+}

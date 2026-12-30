@@ -408,10 +408,10 @@ function graphique() {
   var tx = Math.max(38, Math.min(W - 46, px)), ty = py - 16;
   var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (kg ? 'De ' + v1(S.poids) + ' à ' + v1(S.poidsCible) + ' kg en environ ' + N + ' semaines' : 'Progression sur ' + N + ' semaines') + '">'
     + '<path d="' + trace(fin) + 'L' + px.toFixed(1) + ' ' + (H - 24) + 'L' + x0 + ' ' + (H - 24) + 'Z" fill="rgba(190,142,44,.16)"/>'
-    + '<path d="' + trace(N) + '" fill="none" stroke="#B9B2AE" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>'
-    + '<path d="' + trace(fin) + '" fill="none" stroke="#0B0B0D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
-    + '<circle cx="' + x1 + '" cy="' + Y(N) + '" r="6" fill="#fff" stroke="#BE8E2C" stroke-width="3"/>'
-    + '<circle cx="' + px + '" cy="' + py + '" r="8" fill="#0B0B0D" stroke="#fff" stroke-width="3"/>'
+    + '<path d="' + trace(N) + '" fill="none" stroke="var(--gris-2)" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>'
+    + '<path d="' + trace(fin) + '" fill="none" stroke="var(--encre)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<circle cx="' + x1 + '" cy="' + Y(N) + '" r="6" fill="var(--sable)" stroke="var(--or)" stroke-width="3"/>'
+    + '<circle cx="' + px + '" cy="' + py + '" r="8" fill="var(--encre)" stroke="var(--sable)" stroke-width="3"/>'
     + '<text class="f" x="' + tx + '" y="' + ty + '" text-anchor="middle">' + ici + '</text>'
     + (kg && !presque && x1 - px > 110 ? '<text x="' + W + '" y="' + (Y(N) - 16) + '" text-anchor="end">' + v1(S.poidsCible) + ' kg</text>' : '')
     + '<text x="0" y="' + (H - 4) + '">Aujourd’hui</text><text x="' + W + '" y="' + (H - 4) + '" text-anchor="end">' + N + ' semaines</text></svg>';

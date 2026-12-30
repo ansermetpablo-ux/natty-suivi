@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-theme="light" style="--bg:#fff;--surface:#fff">
+<html lang="fr" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -39,6 +39,7 @@
 
 <link rel="stylesheet" href="css/natty.css">
 <link rel="stylesheet" href="css/objectifs.css">
+<link rel="stylesheet" href="css/nuit.css">
 
 </head>
 <body>
@@ -53,6 +54,10 @@
       <a data-parcours="suivi" href="https://natty-suivi.vercel.app/suivre.html">Suivre ma commande</a>
       <a id="lienCompte" href="https://natty-suivi.vercel.app/compte.html">Me connecter</a>
     </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Passer en mode nuit">
+      <svg class="lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+      <svg class="soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>
+    </button>
     <a class="btn primary sm" id="navCommander" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html">Commander</a>
   </div>
 </header>
@@ -245,10 +250,37 @@
 </footer>
 
 <script>
-/* L'accueil est clair, quel que soit le réglage du téléphone. */
-document.documentElement.setAttribute('data-theme', 'light');
-document.documentElement.style.setProperty('--bg', '#fff');
-document.documentElement.style.setProperty('--surface', '#fff');
+/* ── Jour / nuit ─────────────────────────────────────────────
+   Sans choix, on suit le réglage de l'appareil ; le bouton du menu fige.
+   Mémoire « natty-theme », la même qu'entreprises.html et <natty-app>. Le
+   thème passe au cadre du parcours : ?theme= à l'ouverture, un message
+   ensuite (assets/theme.js écoute). */
+(function () {
+  var r = document.documentElement, b = document.getElementById('themeBtn'), m = null;
+  try { m = matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
+  function choix() { try { var v = localStorage.getItem('natty-theme'); return v === 'dark' || v === 'light' ? v : ''; } catch (e) { return ''; } }
+  function poser(t) {
+    r.setAttribute('data-theme', t);
+    b.setAttribute('aria-label', t === 'dark' ? 'Passer en mode jour' : 'Passer en mode nuit');
+    /* Wix pose sa propre page, blanche, derrière le composant. */
+    var page = document.body.parentNode;
+    page.setAttribute('data-natty-theme', t);
+    if (!document.body.querySelector('#natty-nuit-wix')) {
+      var st = document.createElement('style'); st.id = 'natty-nuit-wix';
+      st.textContent = 'html[data-natty-theme="dark"],html[data-natty-theme="dark"] body,html[data-natty-theme="dark"] .wixui-page,html[data-natty-theme="dark"] [id^="bgLayers_"] div{background-color:#0E0E11!important}';
+      document.body.appendChild(st);
+    }
+    [].forEach.call(document.querySelectorAll('iframe'), function (f) { try { f.contentWindow.postMessage({ nattyTheme: t }, '*'); } catch (e) {} });
+  }
+  function systeme() { return m && m.matches ? 'dark' : 'light'; }
+  poser(choix() || systeme());
+  b.addEventListener('click', function () {
+    var t = r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('natty-theme', t); } catch (e) {}
+    poser(t);
+  });
+  if (m && m.addEventListener) m.addEventListener('change', function () { if (!choix()) poser(systeme()); });
+})();
 
 var CALME = false;
 try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -306,7 +338,7 @@ try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e
   function adresse(v) {
     var i = v.indexOf('&'), nom = i < 0 ? v : v.slice(0, i), q = i < 0 ? '' : v.slice(i + 1);
     var p = { plats: ['parcours.html', 'depart=plats'], objectif: ['preparation.html', 'parcours=commande'], analyse: ['preparation.html', 'suite=plan.html'], suivi: ['suivre.html', ''], reprise: ['parcours.html', ''] }[nom] || ['parcours.html', ''];
-    var l = [p[1], q, RETOUR].filter(Boolean).join('&');
+    var l = [p[1], q, 'theme=' + document.documentElement.getAttribute('data-theme'), RETOUR].filter(Boolean).join('&');
     return BASE + p[0] + (l ? '?' + l : '');
   }
   function noter(v) { try { if (v) sessionStorage.setItem('natty-parcours', v); else sessionStorage.removeItem('natty-parcours'); } catch (e) {} }

@@ -29,7 +29,26 @@
   var CLE = 'natty_theme';
   var FONDS = { light: '#ffffff', dark: '#0e0e11' };
 
+  /* Dans un cadre du site (accueil, Wix), c'est la page autour qui décide :
+     ?theme=dark|light à l'ouverture, puis un message à chaque bascule. Gardé
+     le temps de l'onglet, parce qu'on change de page à l'intérieur du cadre. */
+  var IMPOSE = '', CLE_CADRE = 'natty_theme_cadre', EN_CADRE = true;
+  try { EN_CADRE = window.self !== window.top; } catch (e) {}
+  function mot(v) { return v === 'dark' ? 'sombre' : v === 'light' ? 'clair' : ''; }
+  function imposer(v) { IMPOSE = v; try { sessionStorage.setItem(CLE_CADRE, v); } catch (e) {} }
+  if (EN_CADRE) {
+    var recu = '';
+    try { recu = mot(new URLSearchParams(location.search).get('theme')); } catch (e) {}
+    if (recu) imposer(recu);
+    else try { recu = sessionStorage.getItem(CLE_CADRE); IMPOSE = recu === 'sombre' || recu === 'clair' ? recu : ''; } catch (e) {}
+    window.addEventListener('message', function (e) {
+      var v = e.source === window.parent && e.data && mot(e.data.nattyTheme);
+      if (v) { imposer(v); appliquer(); }
+    });
+  }
+
   function lire() {
+    if (IMPOSE) return IMPOSE;
     try { var v = localStorage.getItem(CLE); return (v === 'clair' || v === 'sombre') ? v : 'auto'; }
     catch (e) { return 'auto'; }
   }
@@ -79,6 +98,7 @@
 
   function definir(pref) {
     if (pref !== 'clair' && pref !== 'sombre') pref = 'auto';
+    if (IMPOSE) imposer(pref === 'auto' ? '' : pref);
     try {
       if (pref === 'auto') localStorage.removeItem(CLE);
       else localStorage.setItem(CLE, pref);

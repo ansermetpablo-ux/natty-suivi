@@ -301,6 +301,21 @@ personne côté serveur.
 - Style : `css/natty.css` (celui du site). ⚠️ `.cmd section{padding:0}` annule les 115 px
   que natty.css donne à toute `<section>`.
 
+### Mode nuit du site et de la commande (30/12/2026)
+- Les couleurs jour/nuit sont des jetons de **`css/nuit.css`** (accueil, parcours, preparation,
+  suivre, commande, compte, plan). Toute nouvelle couleur passe par un jeton ; restent en dur
+  ce qui repose sur une photo et les panneaux d'objectif.
+- Sans choix, on suit l'appareil ; le bouton lune/soleil du menu fige (`natty-theme` = dark|light,
+  même mémoire qu'entreprises.html). La règle est écrite dans `nouveau.html` ET
+  `wix/natty-app.src.js` : les tenir ensemble.
+- ⚠️ Les pages Vercel sont dans un cadre : le site leur passe `?theme=`, puis un message
+  `{nattyTheme}` à chaque bascule. `assets/theme.js` l'écoute, et dans un cadre c'est lui qui
+  l'emporte sur le réglage de l'app.
+- ⚠️ Wix peint du blanc derrière le composant (`.wixui-page`, `[id^="bgLayers_"]`) : le script
+  pose `data-natty-theme` sur `<html>` et une règle qui l'assombrit, sinon deux bandes blanches
+  sur grand écran.
+- `plan.html` : pas de `color-mix` (html2canvas ne sait pas le lire), et « PDF blanc » reste blanc.
+
 ### Site Wix ↔ dépôt (octobre 2026)
 > ✅ **Les pages Wix VIDES du 23/11/2026 — cause trouvée et retirée le jour même.** `/suivi`,
 > et toute adresse portant un `?` (`/commander?statut=ok`, `/commander?vue=…`), s'affichaient
