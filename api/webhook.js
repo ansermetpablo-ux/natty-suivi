@@ -207,6 +207,12 @@ export default async function handler(req) {
       const session = event.data.object;
       const userId = session.metadata?.user_id;
       if (!userId) return new Response('ok', { status: 200 });
+      /* Sans compte : son email d'abord, avant le bon, pour que le récap et la
+         confirmation sachent à qui écrire. Un échec ne bloque pas la commande. */
+      if (userId.indexOf('invite:') === 0) {
+        try { await Commande.profilInvite(userId, session.customer_details?.email || ''); }
+        catch (e) { console.log('invité — %s', e.message); }
+      }
 
       /* 🔴 ⚠️ UN ACHAT À L'UNITÉ N'EST PAS UN ABONNEMENT — défaut PRÉEXISTANT,
          apparu avec la commande au plat. `checkout.session.completed` se
@@ -541,8 +547,8 @@ async function envoyerRecap(supabase, b) {
     + (b.type === 'abonnement' ? '\nLes plats des semaines suivantes sont choisis avec votre nutritionniste ; vous recevrez le détail avant chaque livraison.' : '')
     + (lien ? '\n\nConfirmez la date et le lieu de livraison : ' + lien : '');
 
-  // 3. dans l'app
-  try {
+  // 3. dans l'app (un invité n'y a pas de conversation)
+  if (String(b.user_id).indexOf('invite:') !== 0) try {
     await supabase('messages', 'POST', { user_id: b.user_id, expediteur: 'nutritionniste', contenu: texte, lu: false });
   } catch (e) { console.log('récap in-app — %s', e.message); }
 

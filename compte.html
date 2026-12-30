@@ -196,7 +196,7 @@ h2{ font-size: .76rem; font-weight: 500; letter-spacing: .14em; text-transform: 
       var st = b.statut === 'livre' ? 'Livrée' : b.statut === 'annule' ? 'Annulée' : b.statut === 'en_livraison' ? 'En livraison' : b.statut === 'en_production' ? 'En préparation' : 'Confirmée';
       return '<a class="cmd" href="mes-commandes.html"><div><b>' + (b.jour_livraison ? 'Livraison le ' + dateCourte(b.jour_livraison) : 'Date à confirmer') + '</b><span>' + (b.nb_repas || 0) + ' repas · ' + (b.type === 'abonnement' ? 'abonnement' : 'une fois') + '</span></div><span class="pastille">' + st + '</span></a>';
     }).join('') + (bons.length > 4 ? '<a class="lien" style="display:inline-block;margin-top:14px" href="mes-commandes.html">Toutes mes commandes</a>' : '');
-    h += '<div class="duo"><a class="btn" href="carte.html">Commander · Classique</a><a class="btn" href="madeforme.html">Made For Me</a></div></section>';
+    h += '<div class="duo"><a class="btn" href="parcours.html?depart=plats">Commander · Classique</a><a class="btn" href="parcours.html?depart=plats&formule=madeforme">Made For Me</a></div></section>';
 
     /* Le plan */
     h += '<section data-in style="--i:6"><h2>Mon programme alimentaire</h2>'

@@ -113,6 +113,9 @@ var OBJECTIFS = {
   perf:     [ { id: 'perf', nom: 'Performer le jour J', sous: 'Être au maximum quand ça compte', ico: 'feu' },
               { id: 'recup', nom: 'Mieux récupérer', sous: 'Enchaîner sans m’user', ico: 'recup' },
               { id: 'compo', nom: 'Affiner ma composition', sous: 'Moins de gras, plus de muscle', ico: 'balance' } ],
+  libre:    [ { id: 'perf', nom: 'Être plus performant', sous: 'Plus fort, plus vite, plus longtemps', ico: 'fleche' },
+              { id: 'cardio', nom: 'Gagner en endurance', sous: 'Tenir l’effort jusqu’au bout', ico: 'endurance' },
+              { id: 'recup', nom: 'Mieux récupérer', sous: 'Enchaîner les séances sans m’user', ico: 'recup' } ],
   aucune:   [ { id: 'seche', nom: 'Perdre du gras', sous: 'Sans perdre de muscle', ico: 'feu' },
               { id: 'masse', nom: 'Prendre du muscle', sous: 'Construire', ico: 'muscu' },
               { id: 'perf', nom: 'Améliorer mes performances', sous: 'Plus fort, plus endurant', ico: 'fleche' },
@@ -334,7 +337,10 @@ var BUTS = [
   { id: 'perf',    nom: 'Préparer une compétition',   sous: 'Ou progresser dans mon sport',     ico: 'chrono', obj: '' },
   { id: 'forme',   nom: 'Être en forme',              sous: 'Manger mieux, bien récupérer',     ico: 'coeur',  obj: 'forme' }
 ];
-var REGIMES = [['tout', 'Je mange de tout'], ['pesce', 'Pescétarien'], ['vege', 'Végétarien']];
+/* « Pas de régime particulier » n'est pas une case : c'est le bouton du bas
+   tant que rien n'est touché ('tout' en mémoire). « Sans gluten » se range
+   dans les allergies, que le plan et la carte savent déjà lire. */
+var REGIMES = [['vege', 'Végétarien', 'Ni viande ni poisson'], ['pesce', 'Pescétarien', 'Du poisson, pas de viande'], ['gluten', 'Sans gluten', 'Intolérance ou choix']];
 var ALLERGIES = [['gluten', 'Gluten'], ['lait', 'Lait'], ['oeufs', 'Œufs'], ['noix', 'Fruits à coque, arachide'],
                  ['poissons', 'Poissons, crustacés'], ['soja', 'Soja'], ['sesame', 'Sésame']];
 
@@ -386,18 +392,44 @@ function sessions() {
 function nomSession(k) { var d = +k[0], c = k[1]; return JOURS[d] + ' ' + (c === 'm' ? 'matin' : c === 'j' ? 'en journée' : 'soir'); }
 function seance(k) { return S.seances[k] || (S.seances[k] = { type: '', exos: [], intensite: 6, duree: 60, copie: '' }); }
 
+/* COMMANDE : le questionnaire ouvert par un des trois objectifs de l'accueil
+   ou par « Commencer ». Il finit sur un plan simple puis rejoint la commande
+   (parcours.html). Sans ce paramètre, c'est l'analyse notée, indépendante
+   (« Recevoir mon plan gratuit »). */
+var COMMANDE = false, BUT0 = '';
+/* La durée réaliste d'un objectif de poids (assets/core.js : 2 semaines par
+   kilo à perdre, 4 par kilo à prendre) ; 12 semaines de préparation sinon. */
+function majDuree() {
+  var kg = objPoids() && S.poidsCible ? S.poidsCible - S.poids : 0;
+  S.duree = (kg && window.Natty && Natty.dureeConseillee ? Natty.dureeConseillee(kg) : 0) || 12;
+}
+/* Les besoins du jour et ce que porte UN plat : 45 % de la journée, la règle
+   de la production (cibleClient, assets/admin-production.js). */
+function besoins() {
+  var A = analyser();
+  var kcal = A.JRS.reduce(function (a, j) { return a + j.besoin; }, 0) / 7;
+  var glu = A.JRS.reduce(function (a, j) { return a + j.gluCible; }, 0) / 7 * S.poids;
+  var pro = S.poids * (A.protCible[0] + A.protCible[1]) / 2;
+  var lip = Math.max(.8 * S.poids, (kcal - 4 * pro - 4 * glu) / 9);
+  glu = Math.max(0, (kcal - 4 * pro - 9 * lip) / 4);
+  return { kcal: kcal, p: pro, g: glu, l: lip, plat: { k: Math.round(kcal * .45 / 10) * 10, p: Math.round(pro * .45), g: Math.round(glu * .45), l: Math.round(lip * .45) } };
+}
+
 /* Le parcours, recalculé à chaque pas. */
 function objPoids() { return ['seche', 'descendre', 'masse', 'monter'].indexOf(S.objectif) >= 0; }
 function parcours() {
   /* 1. Le profil. */
-  var l = ['prenom', 'taille', 'poids', 'sexe', 'age', 'but'];
-  /* 2. L'objectif, précis, et sa durée. */
+  var l = ['prenom', 'taille', 'poids', 'sexe', 'age'];
+  /* L'objectif a été touché sur l'accueil : on ne le redemande pas. */
+  if (!BUT0) l.push('but');
+  /* 2. L'objectif, précis. */
   if (S.but === 'perf') {
     l.push('discipline', 'competition', 'objectif');
     if (S.objectif === 'temps' && comp() && comp().base) l.push('cible');
   }
   if (objPoids()) l.push('poidsCible');
-  l.push('duree');
+  /* La durée ne se demande plus ici : elle se choisit à la commande
+     (parcours.html). Celle du calcul se déduit de l'objectif, majDuree(). */
   /* 3. L'entraînement : détaillé, ou un écran qui dit ce qu'on y perd. */
   l.push('programme');
   if (S.programme === 'oui') {
@@ -414,11 +446,10 @@ function parcours() {
   else if (S.diete === 'non' || S.diete === 'simple') {
     l.push('nbRepas', 'sautes');
     if (S.sautes > 0) l.push('joursSautes');
-    l.push('equilibres');
-  } else if (S.diete === 'passer') l.push('sansAlim');
-  if (S.diete && S.diete !== 'passer') l.push('glucides');
+  } else if (S.diete === 'passer' && !COMMANDE) l.push('sansAlim');
   /* 5. L'app, puis les préférences. */
-  l.push('introAnalyse', 'regime', 'allergies', 'refus', 'calcul', 'resultat');
+  if (!COMMANDE) l.push('introAnalyse');
+  l.push('regime', 'allergies', 'refus', 'calcul', 'resultat');
   return l;
 }
 /* Les sections du questionnaire, pour y revenir depuis le compte. */
@@ -426,10 +457,10 @@ var SECTIONS = { profil: 'prenom', objectif: 'but', entrainement: 'programme', a
 function etatSections() {
   return {
     profil: !!(S.prenom && S.sexe && S.poids && S.taille && S.age),
-    objectif: !!(S.but && S.objectif && S.duree && (!objPoids() || S.poidsCible)),
+    objectif: !!(S.but && S.objectif && (!objPoids() || S.poidsCible)),
     entrainement: S.programme === 'oui' && sessions().length > 0 && sessions().every(function (k) { var s = seance(k); return s.type && (s.copie || s.exos.length); }),
     alimentation: S.diete === 'oui' ? [0, 1, 2, 3, 4, 5, 6].every(function (d) { var r = S.repas[d]; return r && r.pdj && r.dej && r.din; })
-      : (S.diete === 'non' || S.diete === 'simple') ? (S.sautes != null && S.equilibres != null) : false,
+      : (S.diete === 'non' || S.diete === 'simple') ? S.sautes != null : false,
     preferences: !!(S.prefs && S.prefs.regime)
   };
 }
@@ -439,7 +470,7 @@ function etatSections() {
    analyse pour les deux pages — la recopier, c'était deux calculs de besoins
    qui divergent (CLAUDE.md, règle 44). */
 window.NattyPrepa = {
-  etat: function () { return S; }, analyser: analyser, sessions: sessions, nomSession: nomSession,
+  etat: function () { return S; }, analyser: analyser, besoins: besoins, majDuree: majDuree, objPoids: objPoids, sessions: sessions, nomSession: nomSession,
   typeDe: typeDe, discipline: disc, competition: comp, prenom: prenomCourt, JOURS: JOURS,
   /* Le profil et l'objectif sont-ils là ? C'est ce qu'exigent les deux
      commandes, et ce qui suffit à composer une semaine. */
@@ -454,16 +485,25 @@ if (window.NATTY_PREPA_SANS_SCENE) return;
 
 var SUITE = (function () {
   var v = new URLSearchParams(location.search).get('suite') || '';
-  var ok = /^(carte|compte|plan|offre|madeforme)\.html([?#][\w=&%.\-]*)?$/.test(v);
+  var ok = /^(parcours|carte|compte|plan|offre|madeforme)\.html([?#][\w=&%.\-]*)?$/.test(v);
   try { if (ok) sessionStorage.setItem('natty_prepa_suite', v); else v = sessionStorage.getItem('natty_prepa_suite') || ''; } catch (e) {}
-  return /^(carte|compte|plan|offre|madeforme)\.html/.test(v) ? v : '';
+  return /^(parcours|carte|compte|plan|offre|madeforme)\.html/.test(v) ? v : '';
+})();
+(function () {
+  var q = new URLSearchParams(location.search);
+  COMMANDE = q.get('parcours') === 'commande';
+  if (COMMANDE && BUTS.some(function (b) { return b.id === q.get('but'); })) BUT0 = q.get('but');
+  /* La page du site qui nous affiche : login.html et le paiement y reviennent. */
+  var r = q.get('retour') || '';
+  if (/^https:\/\/(www\.)?natty-nutrition\.com\/[\w\/-]*$/.test(r)) try { sessionStorage.setItem('natty_retour', r); } catch (e) {}
+  if (window.self !== window.top) document.documentElement.classList.add('cadre');
 })();
 var zone = document.getElementById('zone');
 var cta = document.getElementById('cta'), ctaTxt = document.getElementById('ctaTxt');
 var retour = document.getElementById('retour');
 var etape = document.getElementById('etape'), progres = document.getElementById('progres');
 var aura = document.getElementById('aura'), numero = document.getElementById('numero');
-var courante = null, sceneEl = null, valide = function () { return true; };
+var quitter = null, courante = null, sceneEl = null, valide = function () { return true; };
 
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 /* Le titre : chaque mot dans un masque, pour qu'il en sorte. */
@@ -495,6 +535,7 @@ function aller(pas, sens) {
   if (rendu.classe) nouv.className += ' ' + rendu.classe;
   courante = id; sceneEl = nouv;
   valide = rendu.valide || function () { return true; };
+  quitter = rendu.quitter || null;
   setTimeout(function () {
     zone.appendChild(nouv);
     nouv.classList.add('entre');
@@ -522,11 +563,13 @@ function verifier() { cta.disabled = !valide(); }
 /* Un verrou court : un choix qui avance tout seul et un tap sur
    « Continuer » dans la même demi-seconde ne doivent pas sauter une scène. */
 var verrou = 0;
-function suivant() { if (Date.now() < verrou || !valide()) return; verrou = Date.now() + 450; aller(S.pas + 1, 1); }
-function precedent() { if (Date.now() < verrou) return; verrou = Date.now() + 450; aller(S.pas - 1, -1); }
+function suivant() { if (Date.now() < verrou || !valide()) return; verrou = Date.now() + 450; if (quitter) quitter(); aller(S.pas + 1, 1); }
+function precedent() { if (Date.now() < verrou) return; verrou = Date.now() + 450; aller(S.pas - (parcours()[S.pas - 1] === 'calcul' ? 2 : 1), -1); }
 cta.addEventListener('click', suivant);
 retour.addEventListener('click', precedent);
 document.addEventListener('keydown', function (e) {
+  var bt = e.target && e.target.closest && e.target.closest('button');
+  if (bt && bt !== cta) return;
   if (e.key === 'Enter' && !cta.disabled && !cta.classList.contains('cache')) { e.preventDefault(); suivant(); }
 });
 
@@ -542,77 +585,50 @@ function choixUnique(el, sel, cle, apres) {
   });
 }
 
-/* Un défilement natif que la souris peut aussi tirer (pas seulement
-   le doigt ou la molette). */
-function tirer(el, axe) {
-  var d = null;
-  el.addEventListener('pointerdown', function (e) {
-    if (e.pointerType !== 'mouse') return;
-    d = { x: e.clientX, y: e.clientY, l: el.scrollLeft, t: el.scrollTop };
-    el.style.scrollSnapType = 'none'; el.style.cursor = 'grabbing';
-  });
-  window.addEventListener('pointermove', function (e) {
-    if (!d) return;
-    if (axe === 'x') el.scrollLeft = d.l - (e.clientX - d.x); else el.scrollTop = d.t - (e.clientY - d.y);
-  });
-  window.addEventListener('pointerup', function () {
-    if (!d) return; d = null; el.style.scrollSnapType = ''; el.style.cursor = '';
-  });
+/* ─── Le réglage d'un nombre ───────────────────────────────────
+   Un clic sur − ou + change d'un cran ; RESTER APPUYÉ fait défiler, de plus
+   en plus vite. Le nombre se tape aussi au clavier. Plus rien à glisser
+   (demande de Pablo, 30/12/2026).
+   o : { id, val, min, max, pas, unite, dire } — dire(v) pour un affichage
+   qui n'est pas un simple nombre (« 3 h 45 »), alors non modifiable. */
+function reglage(o) {
+  var v = o.dire ? '<output class="rg-v" id="' + o.id + '">' + o.dire(o.val) + '</output>'
+    : '<label class="rg-v"><input id="' + o.id + '" type="text" inputmode="' + (o.pas % 1 ? 'decimal' : 'numeric') + '" value="' + virgule(o.val) + '" aria-label="' + esc(o.nom || 'Valeur') + '"><small>' + (o.unite || '') + '</small></label>';
+  return '<div class="ctrl rg" data-c style="--c:2" data-rg="' + o.id + '"><button type="button" class="rg-b" data-sens="-1" aria-label="Moins">−</button>' + v
+    + '<button type="button" class="rg-b" data-sens="1" aria-label="Plus">+</button></div><p class="rg-aide" data-c style="--c:3">Reste appuyé pour aller plus vite.</p>';
 }
-
-/* Une règle : `pas` px par unité, la valeur se lit sur le défilement. */
-function regle(el, min, max, pas, axe, val, surChange) {
-  var poser = function () {
-    if (axe === 'x') el.scrollLeft = (val - min) * pas; else el.scrollTop = (val - min) * pas;
-  };
-  requestAnimationFrame(poser); setTimeout(poser, 60);
-  /* La valeur se lit tout de suite, pas dans une rAF : une page qui ne
-     peint pas n'en reçoit aucune, et la valeur resterait figée. */
-  el.addEventListener('scroll', function () {
-    var p = axe === 'x' ? el.scrollLeft : el.scrollTop;
-    var v = Math.max(min, Math.min(max, min + Math.round(p / pas)));
-    if (v !== val) { val = v; surChange(v); }
-  }, { passive: true });
-  el.tabIndex = 0;
-  el.addEventListener('keydown', function (e) {
-    var k = e.key, delta = (k === 'ArrowUp' || k === 'ArrowRight') ? 1 : (k === 'ArrowDown' || k === 'ArrowLeft') ? -1 : 0;
-    if (axe === 'y') delta = -delta;
-    if (!delta) return;
-    e.preventDefault(); val = Math.max(min, Math.min(max, val + delta)); poser(); surChange(val);
+function virgule(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
+function brancherReglage(el, o, surChange) {
+  var bloc = el.querySelector('[data-rg="' + o.id + '"]'), champ = bloc.querySelector('#' + o.id), val = o.val, attente = 0, tenu = 0;
+  function ecrire() { if (o.dire) champ.textContent = o.dire(val); else { champ.value = virgule(val); largeur(); } }
+  function largeur() { if (!o.dire) champ.style.width = Math.max(2, champ.value.length) + 'ch'; }
+  function poser(v) { v = Math.round(clamp(v, o.min, o.max) * 10) / 10; if (v === val) return false; val = v; ecrire(); surChange(val); return true; }
+  function cran(sens) { var g = tenu > 26 && !(o.pas % 1) ? 5 : tenu > 26 ? 4 : 1; return poser(val + sens * o.pas * g); }
+  function lacher() { clearTimeout(attente); attente = 0; tenu = 0; bloc.classList.remove('tenu'); }
+  function tenir(sens) { tenu++; if (!cran(sens)) return lacher(); attente = setTimeout(function () { tenir(sens); }, tenu < 6 ? 130 : 65); }
+  bloc.querySelectorAll('.rg-b').forEach(function (b) {
+    var sens = +b.getAttribute('data-sens');
+    b.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      lacher(); cran(sens); bloc.classList.add('tenu');
+      attente = setTimeout(function () { tenir(sens); }, 380);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, lacher); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    /* Clavier et lecteurs d'écran : un clic sans pointeur (detail 0). */
+    b.addEventListener('click', function (e) { if (!e.detail) cran(sens); });
   });
-  tirer(el, axe);
-}
-
-/* Une roue façon minuteur : la valeur au centre, les autres basculent. */
-function roue(el, valeurs, index, surChange) {
-  var H = 50;
-  el.innerHTML = '<div class="bout"></div>' + valeurs.map(function (v) { return '<div class="it">' + v + '</div>'; }).join('') + '<div class="bout"></div>';
-  var items = el.querySelectorAll('.it');
-  function peindre() {
-    var c = el.scrollTop;
-    for (var i = 0; i < items.length; i++) {
-      var dist = (i * H - c) / H;
-      var a = Math.max(-75, Math.min(75, dist * 22));
-      items[i].style.transform = 'rotateX(' + (-a) + 'deg) scale(' + (1 - Math.min(.25, Math.abs(dist) * .06)) + ')';
-      items[i].style.opacity = String(Math.max(.15, 1 - Math.abs(dist) * .28));
-    }
+  window.addEventListener('blur', lacher);
+  if (!o.dire) {
+    largeur();
+    champ.addEventListener('focus', function () { champ.select(); });
+    champ.addEventListener('input', function () {
+      largeur();
+      var v = parseFloat(champ.value.replace(',', '.'));
+      if (v >= o.min && v <= o.max) { val = Math.round(v * 10) / 10; surChange(val); }
+    });
+    champ.addEventListener('blur', ecrire);
   }
-  var poser = function () { el.scrollTop = index * H; peindre(); };
-  requestAnimationFrame(poser); setTimeout(poser, 60);
-  var cadre = 0;
-  el.addEventListener('scroll', function () {
-    var i = Math.max(0, Math.min(valeurs.length - 1, Math.round(el.scrollTop / H)));
-    if (i !== index) { index = i; surChange(i); }
-    if (!cadre) cadre = requestAnimationFrame(function () { cadre = 0; peindre(); });
-  }, { passive: true });
-  el.tabIndex = 0;
-  el.addEventListener('keydown', function (e) {
-    var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-    if (!d) return;
-    e.preventDefault(); index = Math.max(0, Math.min(valeurs.length - 1, index + d));
-    el.scrollTo({ top: index * H, behavior: 'smooth' }); surChange(index);
-  });
-  tirer(el, 'y');
 }
 function plage(a, b, f) { var l = []; for (var i = a; i <= b; i++) l.push(f ? f(i) : i); return l; }
 function deux(n) { return (n < 10 ? '0' : '') + n; }
@@ -632,32 +648,14 @@ var SCENES = {
     };
   },
   taille: function () {
-    var t = plage(130, 215).map(function (v) {
-      return '<div class="tick' + (v % 10 === 0 ? ' d10' : v % 5 === 0 ? ' d' : '') + '">' + (v % 10 === 0 ? '<b>' + v + '</b>' : '') + '</div>';
-    }).reverse().join('');
-    return {
-      html: titre(esc(prenomCourt()) + ', tu mesures combien ?')
-        + '<div class="ctrl regle-v" data-c style="--c:2"><div class="val"><span id="vTaille">' + S.taille + '</span><small>cm</small></div>'
-        + '<div style="position:relative;height:100%"><div class="piste-v" id="pTaille"><div style="height:calc(50% - 5px)"></div>' + t + '<div style="height:calc(50% - 5px)"></div></div><div class="repere-v"></div></div></div>',
-      monter: function (el) {
-        /* La règle va du haut (215) vers le bas (130) : on défile à l'envers. */
-        var p = el.querySelector('#pTaille'), v = el.querySelector('#vTaille');
-        regle(p, 0, 85, 10, 'y', 215 - S.taille, function (x) { S.taille = 215 - x; v.textContent = S.taille; garder(); });
-      }
-    };
+    var o = { id: 'vTaille', nom: 'Taille', val: S.taille, min: 130, max: 215, pas: 1, unite: 'cm' };
+    return { html: titre(esc(prenomCourt()) + ', tu mesures combien ?') + reglage(o),
+      monter: function (el) { brancherReglage(el, o, function (v) { S.taille = Math.round(v); garder(); }); } };
   },
   poids: function () {
-    var ent = Math.floor(S.poids), dec = Math.round((S.poids - ent) * 10);
-    return {
-      html: titre('Et ton poids ?') + aide('Fais tourner les roues.')
-        + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rKg"></div><span class="sep">,</span><div class="roue" id="rDec" style="width:56px"></div><span class="unite">kg</span></div>',
-      monter: function (el) {
-        var e = ent, d = dec;
-        function maj() { S.poids = e + d / 10; garder(); }
-        roue(el.querySelector('#rKg'), plage(35, 180), e - 35, function (i) { e = 35 + i; maj(); });
-        roue(el.querySelector('#rDec'), plage(0, 9), d, function (i) { d = i; maj(); });
-      }
-    };
+    var o = { id: 'vPoids', nom: 'Poids', val: S.poids, min: 35, max: 180, pas: .5, unite: 'kg' };
+    return { html: titre('Et ton poids ?') + reglage(o),
+      monter: function (el) { brancherReglage(el, o, function (v) { S.poids = v; garder(); }); } };
   },
   sexe: function () {
     var o = [['homme', 'Homme'], ['femme', 'Femme'], ['autre', 'Je préfère ne pas le dire']];
@@ -671,16 +669,9 @@ var SCENES = {
     };
   },
   age: function () {
-    var t = plage(14, 80).map(function (v) { return '<div class="tick' + (v % 5 === 0 ? ' d' : '') + '">' + (v % 5 === 0 ? '<b>' + v + '</b>' : '') + '</div>'; }).join('');
-    return {
-      html: titre('Quel âge as-tu ?')
-        + '<div class="ctrl regle-h" data-c style="--c:2"><div class="val"><span id="vAge">' + S.age + '</span><small>ans</small></div>'
-        + '<div class="piste-h" id="pAge"><div class="bout" style="width:calc(50% - 7px)"></div>' + t + '<div class="bout" style="width:calc(50% - 7px)"></div></div><div class="repere-h"></div></div>',
-      monter: function (el) {
-        var v = el.querySelector('#vAge');
-        regle(el.querySelector('#pAge'), 14, 80, 14, 'x', S.age, function (x) { S.age = x; v.textContent = x; garder(); });
-      }
-    };
+    var o = { id: 'vAge', nom: 'Âge', val: S.age, min: 14, max: 80, pas: 1, unite: 'ans' };
+    return { html: titre('Quel âge as-tu ?') + reglage(o),
+      monter: function (el) { brancherReglage(el, o, function (v) { S.age = Math.round(v); garder(); }); } };
   },
   discipline: function () {
     return {
@@ -718,7 +709,8 @@ var SCENES = {
     };
   },
   objectif: function () {
-    var c = comp(), l = OBJECTIFS[typeComp()] || OBJECTIFS.aucune;
+    /* Performance sans épreuve : des objectifs de sport, pas de poids. */
+    var c = comp(), l = !c && S.but === 'perf' ? OBJECTIFS.libre : OBJECTIFS[typeComp()] || OBJECTIFS.aucune;
     var t = c ? 'Ton objectif pour ' + (c.nom.indexOf('Un') === 0 ? 'cette épreuve' : c.nom) + ' ?' : 'Quel est ton objectif ?';
     return {
       html: titre(esc(t))
@@ -732,29 +724,28 @@ var SCENES = {
   cible: function () {
     var c = comp(), base = c.base[S.sexe === 'femme' ? 1 : 0];
     if (S.cible == null) S.cible = Math.round(base * 0.92 / 5) * 5;
-    var h = Math.floor(S.cible / 60), m = S.cible % 60;
-    var maxH = Math.max(2, Math.ceil(base * 1.8 / 60));
+    var o = { id: 'vCible', val: S.cible, min: 10, max: Math.round(base * 2 / 5) * 5, pas: base > 120 ? 5 : 1, dire: hm };
     return {
-      html: titre('Quel temps vises-tu ?') + aide(esc(c.nom) + ' · ' + esc(c.sous))
-        + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rH" style="width:70px"></div><span class="unite" style="width:auto">h</span><div class="roue" id="rM"></div><span class="unite">min</span></div>',
-      monter: function (el) {
-        function maj() { S.cible = h * 60 + m; garder(); verifier(); }
-        roue(el.querySelector('#rH'), plage(0, maxH), Math.min(h, maxH), function (i) { h = i; maj(); });
-        roue(el.querySelector('#rM'), plage(0, 59, deux), m, function (i) { m = i; maj(); });
-      },
+      html: titre('Quel temps vises-tu ?') + aide(esc(c.nom) + ' · ' + esc(c.sous)) + reglage(o),
+      monter: function (el) { brancherReglage(el, o, function (v) { S.cible = Math.round(v); garder(); verifier(); }); },
       valide: function () { return S.cible > 0; }
     };
   },
   poidsCible: function () {
     var baisse = S.objectif === 'descendre' || S.objectif === 'seche';
-    if (S.poidsCible == null || (baisse ? S.poidsCible > S.poids : S.poidsCible < S.poids)) S.poidsCible = Math.round(baisse ? S.poids - 4 : S.poids + 3);
+    if (S.poidsCible == null || (baisse ? S.poidsCible >= S.poids : S.poidsCible <= S.poids)) S.poidsCible = Math.round(baisse ? S.poids - 4 : S.poids + 3);
+    majDuree(); garder();
     var txt = S.objectif === 'descendre' ? 'La limite de la catégorie que tu vises.' : S.objectif === 'monter' ? 'Le poids de ta prochaine catégorie.'
-      : 'Aujourd’hui : ' + String(S.poids).replace('.', ',') + ' kg.';
+      : 'Aujourd’hui : ' + virgule(S.poids) + ' kg.';
+    /* Le poids visé reste du bon côté du poids actuel. */
+    var o = { id: 'vPc', nom: 'Poids visé', val: S.poidsCible, min: baisse ? Math.min(40, S.poids - 1) : S.poids + .5, max: baisse ? S.poids - .5 : 160, pas: .5, unite: 'kg' };
     return {
-      html: titre('Quel poids vises-tu ?') + aide(txt)
-        + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rPc"></div><span class="unite">kg</span></div>',
+      html: titre('Quel est ton poids visé ?') + aide(txt) + reglage(o) + '<p class="compte" data-c style="--c:4" id="ecartPc"></p>',
       monter: function (el) {
-        roue(el.querySelector('#rPc'), plage(40, 160), Math.round(S.poidsCible) - 40, function (i) { S.poidsCible = 40 + i; garder(); });
+        var e = el.querySelector('#ecartPc');
+        function dire() { e.innerHTML = 'Soit <b>' + (baisse ? '−' : '+') + ' ' + virgule(Math.abs(S.poidsCible - S.poids)) + ' kg</b>'; }
+        brancherReglage(el, o, function (v) { S.poidsCible = v; majDuree(); garder(); dire(); });
+        dire();
       }
     };
   },
@@ -846,18 +837,16 @@ var SCENES = {
     var s = seance(k);
     var MOTS = ['', 'Très facile', 'Facile', 'Facile', 'Modérée', 'Modérée', 'Soutenue', 'Difficile', 'Très difficile', 'Presque maximale', 'Maximale'];
     var DUREES = [30, 45, 60, 75, 90, 120, 150];
+    var o = { id: 'vI', nom: 'Intensité', val: s.intensite, min: 1, max: 10, pas: 1, unite: '/ 10' };
     return {
       html: titre('Quelle intensité ' + esc(nomSession(k).toLowerCase()) + ' ?') + aide('Ton ressenti d’effort, de 1 à 10.')
-        + '<div class="ctrl intens" data-c style="--c:2"><div class="val"><span id="vI">' + s.intensite + '</span><small>/ 10</small></div><div class="mot" id="mI">' + MOTS[s.intensite] + '</div>'
-        + '<input type="range" min="1" max="10" step="1" value="' + s.intensite + '" id="rI" aria-label="Intensité"><div class="bornes"><span>Facile</span><span>Maximale</span></div></div>'
+        + reglage(o) + '<p class="mot" id="mI" data-c style="--c:3">' + MOTS[s.intensite] + '</p>'
         + '<p class="sous-q" data-c style="--c:3">Combien de temps ?</p><div class="puces" data-c style="--c:4" id="dur">' + DUREES.map(function (d) {
           return '<button type="button" class="puce' + (s.duree === d ? ' on' : '') + '" data-v="' + d + '">' + (d < 60 ? d + ' min' : Math.floor(d / 60) + ' h' + (d % 60 ? ' ' + d % 60 : '')) + '</button>';
         }).join('') + '</div>',
       monter: function (el) {
-        var r = el.querySelector('#rI'), v = el.querySelector('#vI'), m = el.querySelector('#mI');
-        function peindre() { r.style.setProperty('--p', ((s.intensite - 1) / 9 * 100) + '%'); v.textContent = s.intensite; m.textContent = MOTS[s.intensite]; }
-        r.addEventListener('input', function () { s.intensite = +r.value; peindre(); garder(); });
-        peindre();
+        var m = el.querySelector('#mI');
+        brancherReglage(el, o, function (v) { s.intensite = Math.round(v); m.textContent = MOTS[s.intensite]; garder(); });
         choixUnique(el.querySelector('#dur'), '.puce', 'duree', function (x) { s.duree = +x; });
       }
     };
@@ -951,28 +940,6 @@ var SCENES = {
       }
     };
   },
-  duree: function () {
-    var c = comp();
-    var t = c ? 'Dans combien de semaines ?' : objPoids() ? 'En combien de temps ?' : 'Sur combien de temps ?';
-    var a = c ? 'Le nombre de semaines avant ' + esc(c.nom) + '.' : objPoids() ? 'Le temps que tu te donnes pour l’atteindre.' : 'La durée de ta préparation.';
-    return {
-      html: titre(t) + aide(a)
-        + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rSem"></div><span class="unite" style="width:auto">semaines</span></div>'
-        + '<p class="compte" data-c style="--c:3" id="rythme"></p>',
-      monter: function (el) {
-        var r = el.querySelector('#rythme');
-        function dire() {
-          if (!objPoids() || !S.poidsCible) { r.textContent = ''; return; }
-          var kg = (S.poidsCible - S.poids) / S.duree, pc = Math.abs(kg) / S.poids * 100;
-          r.innerHTML = 'Soit <b>' + (kg >= 0 ? '+' : '−') + Math.abs(kg).toFixed(2).replace('.', ',') + ' kg par semaine</b>'
-            + (kg < 0 && pc > 1 ? '<br>Rapide : au-delà de 1 % du poids par semaine, on perd aussi du muscle.' : kg > 0 && pc > .5 ? '<br>Ambitieux : au-delà, le gain se fait surtout en gras.' : '');
-        }
-        roue(el.querySelector('#rSem'), plage(2, 52), clamp(S.duree || 12, 2, 52) - 2, function (i) { S.duree = 2 + i; dire(); garder(); });
-        if (!S.duree) S.duree = 12;
-        dire();
-      }
-    };
-  },
   programme: function () {
     var o = [['oui', 'Oui, je le détaille', 'Mes séances de la semaine', 'semaineI'], ['non', 'Non, pas maintenant', 'On estimera ta dépense', 'aucune']];
     return {
@@ -986,7 +953,7 @@ var SCENES = {
   },
   sansProgramme: function () {
     return {
-      html: titre('Ton analyse sera moins précise')
+      html: titre(COMMANDE ? 'Ton plan sera moins précis' : 'Ton analyse sera moins précise')
         + aide('Sans tes séances, on estime ta dépense au lieu de la calculer, et on ne peut pas placer tes glucides autour de tes efforts.')
         + aide('Tu pourras détailler ton programme à tout moment depuis ton compte, dans <b>Mon profil</b>.', 2)
         + '<button type="button" class="raccourci" data-c style="--c:3" id="finalement">Finalement, je le détaille maintenant</button>',
@@ -1012,7 +979,7 @@ var SCENES = {
       html: titre('Ton analyse sera moins précise')
         + aide('Sans tes repas, on part d’une alimentation moyenne : tes notes et tes conseils ne parleront pas vraiment de toi.')
         + aide('Tu pourras la compléter à tout moment depuis ton compte, dans <b>Mon profil</b>.', 2)
-        + '<button type="button" class="raccourci" data-c style="--c:3" id="court">Répondre en version courte (3 questions)</button>',
+        + '<button type="button" class="raccourci" data-c style="--c:3" id="court">Répondre en version courte (2 questions)</button>',
       cta: 'Continuer sans',
       monter: function (el) {
         el.querySelector('#court').addEventListener('click', function () { S.diete = 'simple'; garder(); aller(S.pas, 1); });
@@ -1027,7 +994,7 @@ var SCENES = {
           return '<button type="button" class="carte' + (S.nbRepas === x[0] ? ' on' : '') + '" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
         }).join('') + '</div>',
       valide: function () { return !!S.nbRepas; },
-      monter: function (el) { choixUnique(el, '.carte', 'nbRepas', function (v) { S.nbRepas = +v; if (S.equilibres != null) S.equilibres = Math.min(S.equilibres, +v * 7); setTimeout(suivant, 420); }); }
+      monter: function (el) { choixUnique(el, '.carte', 'nbRepas', function (v) { S.nbRepas = +v; setTimeout(suivant, 420); }); }
     };
   },
   sautes: function () {
@@ -1058,37 +1025,6 @@ var SCENES = {
       }
     };
   },
-  equilibres: function () {
-    var max = (S.nbRepas || 3) * 7;
-    if (S.equilibres == null) S.equilibres = Math.round(max / 2);
-    return {
-      html: titre('Combien de repas vraiment équilibrés par semaine ?') + aide('Une protéine, un féculent, des légumes, peu transformé.')
-        + '<div class="ctrl roues" data-c style="--c:2"><div class="roue" id="rEq"></div><span class="unite" style="width:auto">sur ' + max + '</span></div>',
-      monter: function (el) {
-        roue(el.querySelector('#rEq'), plage(0, max), Math.min(S.equilibres, max), function (i) { S.equilibres = i; garder(); });
-      }
-    };
-  },
-  glucides: function () {
-    return {
-      classe: 'large haut',
-      html: titre('Tes glucides, c’est surtout…') + aide('Touche ceux que tu manges le plus souvent.')
-        + '<div class="ctrl puces" data-c style="--c:2">' + GLUCIDES.map(function (id) {
-          var x = ing(id);
-          return '<button type="button" class="puce' + (S.glucides.indexOf(id) >= 0 ? ' on' : '') + '" data-v="' + id + '"><span class="e">' + x.e + '</span>' + x.nom + '</button>';
-        }).join('') + '</div>',
-      valide: function () { return S.glucides.length > 0; },
-      monter: function (el) {
-        el.querySelectorAll('.puce').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var v = b.getAttribute('data-v'), i = S.glucides.indexOf(v);
-            if (i >= 0) S.glucides.splice(i, 1); else S.glucides.push(v);
-            b.classList.toggle('on', i < 0); garder(); verifier();
-          });
-        });
-      }
-    };
-  },
   introAnalyse: function () {
     return {
       html: '<div class="intro-scan" data-c style="--c:0"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="30"/>'
@@ -1100,13 +1036,31 @@ var SCENES = {
     };
   },
   regime: function () {
+    var p = S.prefs;
+    function pris(v) { return v === 'gluten' ? p.allergies.indexOf('gluten') >= 0 : p.regime === v; }
+    function un() { return REGIMES.some(function (x) { return pris(x[0]); }); }
+    function lib() { return un() ? 'Valider les régimes' : 'Pas de régime particulier'; }
     return {
-      html: titre('Tu manges…')
+      html: titre('Un régime à respecter ?') + aide('Tu peux en choisir plusieurs.')
         + '<div class="ctrl choix" data-c style="--c:2">' + REGIMES.map(function (x) {
-          return '<button type="button" class="carte' + (S.prefs.regime === x[0] ? ' on' : '') + '" data-v="' + x[0] + '"><b>' + x[1] + '</b></button>';
+          return '<button type="button" class="carte" aria-pressed="' + pris(x[0]) + '" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
         }).join('') + '</div>',
-      valide: function () { return !!S.prefs.regime; },
-      monter: function (el) { choixUnique(el, '.carte', 'regime', function (v) { S.prefs.regime = v; garder(); setTimeout(suivant, 420); }); }
+      cta: lib(),
+      quitter: function () { if (p.regime !== 'vege' && p.regime !== 'pesce') p.regime = 'tout'; garder(); },
+      monter: function (el) {
+        var l = [].slice.call(el.querySelectorAll('.carte'));
+        function peindre() { l.forEach(function (b) { var on = pris(b.getAttribute('data-v')); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); ctaTxt.textContent = lib(); }
+        l.forEach(function (b) {
+          b.addEventListener('click', function () {
+            var v = b.getAttribute('data-v'), i = p.allergies.indexOf('gluten');
+            if (v === 'gluten') { if (i >= 0) p.allergies.splice(i, 1); else p.allergies.push('gluten'); }
+            /* Végétarien et pescétarien s'excluent : l'un remplace l'autre. */
+            else p.regime = p.regime === v ? 'tout' : v;
+            garder(); peindre();
+          });
+        });
+        peindre();
+      }
     };
   },
   allergies: function () {
@@ -1132,7 +1086,7 @@ var SCENES = {
     return {
       html: titre('Ce que tu ne manges pas ?') + aide('Facultatif. Sépare par des virgules.')
         + '<div class="ctrl" data-c style="--c:2"><input class="champ" id="fRefus" type="text" placeholder="Champignons, coriandre…" maxlength="160" value="' + esc(S.prefs.refus || '') + '"></div>',
-      cta: 'Voir mon analyse',
+      cta: COMMANDE ? 'Voir mon plan' : 'Voir mon analyse',
       monter: function (el) {
         var f = el.querySelector('#fRefus');
         f.addEventListener('input', function () { S.prefs.refus = f.value; garder(); });
@@ -1140,11 +1094,12 @@ var SCENES = {
     };
   },
   calcul: function () {
-    var L = ['On additionne tes séances…', 'On calcule ta dépense, jour par jour…', 'On place tes glucides autour des efforts…', 'On regarde ta récupération…', 'On estime ton temps…'];
+    var L = ['On additionne tes séances…', 'On calcule ta dépense, jour par jour…', 'On place tes glucides autour des efforts…', 'On regarde ta récupération…', comp() ? 'On estime ton temps…' : 'On met tout ensemble…'];
+    if (COMMANDE) L = ['On calcule ta dépense…', 'On place tes protéines, tes glucides, tes lipides…', 'On règle tes plats dessus…'];
     return {
       sansCta: true,
       html: '<div class="calcul">' + '<svg class="anneau" viewBox="0 0 120 120" data-c style="--c:0"><circle class="fond" cx="60" cy="60" r="54"/><circle class="arc" cx="60" cy="60" r="54"/></svg>'
-        + titre('Analyse de ta préparation') + '<p class="ligne" id="ligneC" data-c style="--c:2">' + L[0] + '</p></div>',
+        + titre(COMMANDE ? 'On compose ton plan' : 'Analyse de ta préparation') + '<p class="ligne" id="ligneC" data-c style="--c:2">' + L[0] + '</p></div>',
       monter: function (el) {
         var l = el.querySelector('#ligneC'), i = 0;
         var t = setInterval(function () {
@@ -1155,6 +1110,8 @@ var SCENES = {
     };
   },
   resultat: function () {
+    majDuree(); garder();
+    if (COMMANDE) return { classe: 'plan', cta: 'Choisir mes plats', html: rendrePlan(), monter: brancherPlan, quitter: function () { versPlats(0); } };
     var A = analyser();
     /* Le compte affiche « Voir mon bilan » dès qu'il a été vu une fois. */
     if (!S.bilan) { S.bilan = Date.now(); garder(); }
@@ -1340,6 +1297,21 @@ function analyser() {
   return { JRS: JRS, SEA: SEA, C: C, N: N, F: F, temps: temps, bilan: bilan, spec: spec, minTot: minTot, iMoy: iMoy, protCible: protCible, precis: precis, ajKcal: ajKcal };
 }
 
+/* ─── Le plan, ultra simplifié (parcours de commande) ─────────────
+   Une durée, et ce que porte un plat. Ni note, ni détail. */
+function rendrePlan() {
+  var B = besoins().plat, c = comp();
+  var but = objPoids() && S.poidsCible ? virgule(S.poids) + ' → ' + virgule(S.poidsCible) + ' kg' : c ? esc(c.nom) : ({ perf: 'Performance', forme: 'Être en forme' }[S.but] || 'Ton objectif');
+  function m(v, u, n) { return '<div><b>' + v + '<small>' + u + '</small></b><span>' + n + '</span></div>'; }
+  return '<p class="pn-sur" data-c style="--c:0">' + esc(prenomCourt()) + ', ton plan</p>' + titre(S.duree + ' semaines')
+    + '<div class="pn" data-c style="--c:2"><div class="pn-t"><span>' + but + '</span><button type="button" id="essayer">Essayer</button></div>'
+    + '<div class="pn-k"><b>' + B.k.toLocaleString('fr-FR') + '</b><span>kcal par plat</span></div>'
+    + '<div class="pn-m">' + m(B.p, 'g', 'Protéines') + m(B.g, 'g', 'Glucides') + m(B.l, 'g', 'Lipides') + '</div></div>'
+    + '<p class="pn-note" data-c style="--c:3">Essayer : on démarre par une semaine, renouvelée chaque semaine, résiliable à tout moment. Estimation indicative, sans valeur médicale.</p>';
+}
+function versPlats(semaines) { location.href = 'parcours.html?depart=plats' + (semaines ? '&semaines=' + semaines : ''); }
+function brancherPlan(el) { el.querySelector('#essayer').addEventListener('click', function () { versPlats(1); }); }
+
 /* ─── Le rendu des résultats ─────────────────────────────────── */
 function rendreResultat(A) {
   var c = comp(), h = '';
@@ -1502,16 +1474,24 @@ function brancherResultat(el) {
 function demarrer() {
   var Q = new URLSearchParams(location.search), sec = Q.get('section');
   /* L'accueil arrive avec l'objectif déjà choisi (?but=perdre|prendre|perf,
-     &discipline=combat…). Une réponse déjà donnée n'est jamais écrasée. */
+     &discipline=combat…). C'est la dernière intention du visiteur : elle
+     remplace une réponse plus ancienne. */
   var but0 = BUTS.filter(function (b) { return b.id === Q.get('but'); })[0];
-  if (but0 && !S.but) {
-    S.but = but0.id; S.objectif = but0.obj;
-    if (but0.id === 'perf' && !S.discipline && DISCIPLINES.some(function (d) { return d.id === Q.get('discipline'); })) S.discipline = Q.get('discipline');
+  if (but0) {
+    if (S.but !== but0.id) { S.but = but0.id; S.objectif = but0.obj; S.poidsCible = null; S.cible = null; S.competition = ''; }
+    var d0 = DISCIPLINES.filter(function (d) { return d.id === Q.get('discipline'); })[0];
+    if (but0.id === 'perf' && d0 && S.discipline !== d0.id) { S.discipline = d0.id; S.competition = ''; S.objectif = ''; S.cible = null; S.seances = {}; }
     garder();
   }
   var l0 = parcours();
   var depart = Math.min(S.pas || 0, l0.length - 1);
   if (sec && SECTIONS[sec] && l0.indexOf(SECTIONS[sec]) >= 0) depart = l0.indexOf(SECTIONS[sec]);
+  /* Une commande commence au début, ou droit sur l'objectif quand le profil
+     est déjà connu. */
+  if (COMMANDE) {
+    var suite0 = S.but === 'perf' ? 'discipline' : 'poidsCible';
+    depart = etatSections().profil ? Math.max(0, l0.indexOf(BUT0 ? (l0.indexOf(suite0) >= 0 ? suite0 : 'programme') : 'but')) : 0;
+  }
   if (l0[depart] === 'calcul') depart = Math.max(0, depart - 1);
   aller(depart, 1);
 }

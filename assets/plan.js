@@ -34,7 +34,7 @@ function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 function arr5(g) { return g >= 30 ? Math.round(g / 5) * 5 : Math.round(g); }
 
 /* ─── Les préférences ────────────────────────────────────────── */
-var REGIMES = [['tout', 'Je mange de tout'], ['pesce', 'Pescétarien'], ['vege', 'Végétarien']];
+var REGIMES = [['tout', 'Pas de régime particulier'], ['pesce', 'Pescétarien'], ['vege', 'Végétarien']];
 var ALLERGIES = [['gluten', 'Gluten'], ['lait', 'Lait'], ['oeufs', 'Œufs'], ['noix', 'Fruits à coque, arachide'],
                  ['poissons', 'Poissons, crustacés'], ['soja', 'Soja'], ['sesame', 'Sésame']];
 /* Ce que chaque contrainte écarte, cherché dans le nom des ingrédients. */

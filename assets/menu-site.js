@@ -65,7 +65,7 @@
       + '<a data-site="/entreprises" href="' + SITE + '/entreprises">Entreprises</a>'
       + '<a id="nmsCompte" href="compte.html"' + (surProfil ? ' class="on" aria-current="page"' : '') + '>Me connecter</a>'
       + '</nav>'
-      + '<a class="nms-cta" href="carte.html">Commander</a>'
+      + '<a class="nms-cta" href="parcours.html?depart=plats">Commander</a>'
       + '</div>';
     document.body.insertBefore(h, document.body.firstChild);
     majEtat();

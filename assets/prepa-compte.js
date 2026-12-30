@@ -91,11 +91,16 @@
     if (S.nutritionniste) c.nutritionniste_id = S.nutritionniste;
     if (S.prefs && S.prefs.regime) {
       c.regime = S.prefs.regime;
-      c.allergies = (S.prefs.allergies || []).join(', ');
-      c.aliments_refuses = S.prefs.refus || '';
+      /* ⚠️ Deux colonnes de type LISTE (text[]) : un texte y est refusé, et
+         c'est toute la ligne qui n'était pas enregistrée (30/12/2026). */
+      c.allergies = (S.prefs.allergies || []).slice();
+      c.aliments_refuses = String(S.prefs.refus || '').split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
     }
     return c;
   }
+
+  /* parcours.html : une commande sans compte transmet ces mêmes colonnes. */
+  window.NattyPrepaColonnes = colonnes;
 
   async function envoyer(S) {
     var u = uid(); if (!u || !S || !S.sexe) return;

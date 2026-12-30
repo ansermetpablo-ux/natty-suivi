@@ -42,6 +42,8 @@ export const LIENS = {
   // vide (23/11/2026). Revenir à '/suivi' une fois republiée dans Wix.
   'https://natty-suivi.vercel.app/login.html':           { attribut: 'lien-suivi',    defaut: '/commander#suivi' },
   'https://natty-suivi.vercel.app/offre.html':           { attribut: 'lien-commande', defaut: '/commander' },
+  // Le parcours de commande (30/12/2026), que la page /commander affiche.
+  'https://natty-suivi.vercel.app/parcours.html':        { attribut: 'lien-commande', defaut: '/commander', exact: true },
   // « Me connecter » : connexion + toutes ses commandes (mes-commandes.html),
   // servie par la page Wix /commander avec #commandes — aucune page Wix à
   // créer. ⚠️ Un `#` et pas un `?` : Wix sert une page VIDE dès qu'une adresse

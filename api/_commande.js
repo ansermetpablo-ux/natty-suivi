@@ -151,11 +151,32 @@ async function client(uid) {
   } catch (e) {}
   if (!email) {
     try {
+      if (/^invite:/.test(uid)) return { prenom, email };
       const r = await fetch(SB_URL + '/auth/v1/admin/users/' + encodeURIComponent(uid), { headers: { apikey: cle(), Authorization: 'Bearer ' + cle() } });
       if (r.ok) { const u = await r.json(); email = (u && u.email) || ''; }
     } catch (e) {}
   }
   return { prenom, email };
+}
+
+/* Un client SANS COMPTE (`invite:…`) n'a ni session ni compte Auth : sa ligne
+   `onboarding` porte son email, pour que le récap, la confirmation et le CRM le
+   trouvent comme n'importe quel client. Appelée par le webhook (l'email de
+   Stripe) puis par la page de retour (ses réponses). */
+const COL_INVITE = { prenom: 40, sexe: 10, objectif_type: 30, activite: 20, regime: 20 };
+const LISTE_INVITE = ['allergies', 'aliments_refuses'];   // colonnes text[]
+const NUM_INVITE = { age: 120, taille: 250, poids: 300, bmr: 6000, tdee: 9000, objectif_valeur: 200, objectif_semaines: 104 };
+export async function profilInvite(uid, email, profil) {
+  if (!/^invite:[\w-]{10,60}$/.test(String(uid || ''))) return;
+  const l = {}, p = profil && typeof profil === 'object' ? profil : {};
+  for (const k in COL_INVITE) if (typeof p[k] === 'string' && p[k].trim()) l[k] = p[k].trim().slice(0, COL_INVITE[k]);
+  for (const k in NUM_INVITE) if (Number.isFinite(p[k]) && Math.abs(p[k]) <= NUM_INVITE[k]) l[k] = p[k];
+  for (const k of LISTE_INVITE) if (Array.isArray(p[k])) l[k] = p[k].slice(0, 20).map(x => String(x).slice(0, 60));
+  if (email) l.email = String(email).slice(0, 200);
+  const q = 'onboarding?user_id=eq.' + encodeURIComponent(uid);
+  const a = await sb(q + '&select=id&limit=1');
+  if (a && a[0]) { if (Object.keys(l).length) await sb('onboarding?id=eq.' + a[0].id, { method: 'PATCH', body: l }); }
+  else await sb('onboarding', { method: 'POST', body: Object.assign({ user_id: uid, completed: false }, l) });
 }
 
 /* Ce que contient chaque livraison : les recettes attribuées si la cuisine les
@@ -167,12 +188,17 @@ async function contenus(bons) {
   try { attrs = await sb('bons_attributions?bon_id=in.(' + ids.join(',') + ')&select=bon_id,recette_id,nb_portions') || []; } catch (e) {}
   const recIds = [...new Set(attrs.map(a => a.recette_id))];
   if (recIds.length) { try { (await sb('recettes?id=in.(' + recIds.join(',') + ')&select=id,nom') || []).forEach(r => { recNom[r.id] = r.nom; }); } catch (e) {} }
-  const platIds = [...new Set(bons.flatMap(b => (Array.isArray(b.plats) ? b.plats : []).map(p => p && p.id).filter(Boolean)))];
+  /* Deux sortes d'identifiants : l'uuid de `plats_menu`, et celui du catalogue
+     du site (« poulet-moutarde »), qui se lit tel quel. Mélangés dans la même
+     requête, le second la faisait refuser en entier : « Plat » partout. */
+  const UUID = /^[0-9a-f-]{36}$/i;
+  const lisible = id => { const s = String(id || '').replace(/-/g, ' '); return s && !UUID.test(String(id)) ? s.charAt(0).toUpperCase() + s.slice(1) : 'Plat'; };
+  const platIds = [...new Set(bons.flatMap(b => (Array.isArray(b.plats) ? b.plats : []).map(p => p && p.id).filter(id => UUID.test(String(id || '')))))];
   if (platIds.length) { try { (await sb('plats_menu?id=in.(' + platIds.join(',') + ')&select=id,nom') || []).forEach(p => { platNom[p.id] = p.nom; }); } catch (e) {} }
   bons.forEach(b => {
     const a = attrs.filter(x => x.bon_id === b.id);
     if (a.length) out[b.id] = a.map(x => ({ nom: recNom[x.recette_id] || 'Recette', n: x.nb_portions }));
-    else if (Array.isArray(b.plats) && b.plats.length) out[b.id] = b.plats.map(p => ({ nom: platNom[p.id] || 'Plat', n: Number(p.n) || 1 }));
+    else if (Array.isArray(b.plats) && b.plats.length) out[b.id] = b.plats.map(p => ({ nom: platNom[p.id] || lisible(p.id), n: Number(p.n) || 1 }));
     else out[b.id] = [];
   });
   return out;

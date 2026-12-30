@@ -51,7 +51,10 @@ export function cssPourHote(css) {
    d'images et de vidéos visent Vercel. */
 function reecrireLiens(html, liens) {
   for (const [page, l] of Object.entries(liens)) {
-    html = html.split(`href="${page}`).join(`href="@@${l.attribut}@@`);
+    /* `exact` : seulement l'adresse nue. Wix sert une page VIDE dès qu'il y a un
+       `?` : un lien avec paramètres garde alors son adresse Vercel. */
+    const fin = l.exact ? '"' : '';
+    html = html.split(`href="${page}${fin}`).join(`href="@@${l.attribut}@@${fin}`);
   }
   return html.replace(/(src|href|poster)="((?:img|video)\/[^"]*)"/g, `$1="@@base@@$2"`);
 }

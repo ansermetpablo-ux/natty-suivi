@@ -5,9 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Natty — Made For Me</title>
 <meta name="robots" content="noindex">
-<!-- Made For Me = la commande de carte.html, en formule Made For Me. Un
-     relais plutôt qu'une réécriture dans vercel.json. -->
-<script>location.replace('carte.html?formule=madeforme' + location.search.replace(/^\?/, '&') + location.hash);</script>
+<!-- Relais (30/12/2026) : il n'y a plus qu'un parcours de commande,
+     parcours.html. Cette adresse reste pour les liens déjà partis et les
+     retours de Stripe. -->
+<script>
+var q = new URLSearchParams(location.search);
+q.set('formule', 'madeforme');
+if (!q.get('statut') && !q.get('etape')) q.set('depart', 'plats');
+location.replace('parcours.html?' + q.toString() + location.hash);
+</script>
 </head>
-<body style="background:#000"></body>
+<body style="background:#fff"></body>
 </html>

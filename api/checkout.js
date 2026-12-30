@@ -6,7 +6,9 @@
    douzaine de repas. Le plafond n'est pas là pour dire ce qui est raisonnable,
    il est là pour qu'une quantité bricolée ne crée pas une session à quatre
    chiffres. */
-import { CRENEAUX, dateMinPour, ajouterJours, codePostal, estIDF, lireParJeton, repondre, envoyerConfirmation, envoyerAnnulation, marquerConfirmationEnvoyee, estStaff } from './_commande.js';
+import { profilInvite, CRENEAUX, dateMinPour, ajouterJours, codePostal, estIDF, lireParJeton, repondre, envoyerConfirmation, envoyerAnnulation, marquerConfirmationEnvoyee, estStaff } from './_commande.js';
+
+import { randomUUID } from 'node:crypto';
 
 /* L'abonnement : 4 à 10 plats par semaine (décision du 29/11/2026 — il
    commençait à 3 depuis le 14/10). C'est la SEULE formule : la commande à
@@ -52,6 +54,20 @@ async function actionCommande(req, res, body) {
     }
     if (body.action === 'commande_repondre') {
       return res.status(200).json(await repondre(body.token, body));
+    }
+    /* Une commande SANS COMPTE, une fois payée, rattache les réponses utiles à
+       la cuisine (allergies, besoins). Preuve demandée : la session Stripe,
+       payée, d'un invité. */
+    if (body.action === 'invite_profil') {
+      const id = String(body.session || '');
+      if (!/^cs_\w{10,200}$/.test(id)) return res.status(400).json({ error: 'Session invalide' });
+      const s = await fetch('https://api.stripe.com/v1/checkout/sessions/' + id, {
+        headers: { 'Authorization': 'Bearer ' + process.env.STRIPE_SECRET_KEY }
+      }).then(r => r.json());
+      const uid = (s && s.metadata && s.metadata.user_id) || '';
+      if (!s || s.payment_status !== 'paid' || uid.indexOf('invite:') !== 0) return res.status(403).json({ error: 'Commande introuvable' });
+      await profilInvite(uid, (s.customer_details && s.customer_details.email) || '', body.profil);
+      return res.status(200).json({ ok: true });
     }
     if (body.action === 'commande_envoyer') {
       const jwt = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -118,7 +134,12 @@ export default async function handler(req, res) {
     }
     if (body && body.action) return await actionCommande(req, res, body);
 
-    const { priceId, userId, token, plateforme, mode, quantite, repas } = body;
+    const { priceId, token, plateforme, mode, quantite, repas } = body;
+    /* SANS COMPTE (30/12/2026). Le webhook range tout par `user_id` : sans lui,
+       une commande payée ne créait ni abonnement ni bon. Un invité reçoit donc
+       un identifiant à lui, « invite:… », jamais celui d'un membre. */
+    const userId = typeof body.userId === 'string' && body.userId && body.userId.indexOf('invite:') !== 0
+      ? body.userId.slice(0, 80) : 'invite:' + randomUUID();
 
     /* Ce que la cuisine doit savoir du bon de commande, et qui n'était écrit
        NULLE PART jusqu'en septembre 2026 : le jour et l'adresse de livraison
@@ -149,7 +170,7 @@ export default async function handler(req, res) {
       && /^https:\/\/(www\.)?natty-nutrition\.com\/[\w\/-]*$/.test(body.retour) ? body.retour : '';
     livraison.retour = retourSite;
     // La page de l'app d'où part la commande : un paiement annulé y revient.
-    livraison.depuis = ['carte', 'madeforme'].indexOf(body.depuis) >= 0 ? body.depuis : 'offre';
+    livraison.depuis = ['parcours', 'carte', 'madeforme'].indexOf(body.depuis) >= 0 ? body.depuis : 'offre';
     /* Made For Me (29/11/2026) : 12 € le plat depuis le 29/12/2026, abonnement seulement. Le
        montant est fixé ICI, jamais pris du client ; il réutilise le produit
        de l'abonnement au plat (STRIPE_PRICE_ABO) via `price_data`.
@@ -308,6 +329,11 @@ async function creerSession(o) {
        Le fragment ne part pas au serveur ; <natty-app> le relit et le passe à
        la page de l'app. */
     : (site ? site + '#statut=' + statut
+       : statut === 'ok' && String(userId || '').indexOf('invite:') === 0
+         /* Sans compte, « Mes commandes » demanderait de se connecter. */
+         ? origin + '/parcours.html?statut=ok'
+       : statut === 'annule' && livraison && livraison.depuis === 'parcours'
+         ? origin + '/parcours.html?statut=annule'
        : statut === 'ok'
          ? origin + '/mes-commandes.html?nouvelle=1&type=' + (unique ? 'unite' : 'abonnement')
          /* Une commande partie de la carte (carte.html) y revient, panier gardé. */
@@ -392,5 +418,5 @@ async function creerSession(o) {
     return res.status(500).json({ error: 'No URL in response', details: session });
   }
 
-  return res.status(200).json({ url: session.url });
+  return res.status(200).json({ url: session.url, id: session.id });
 }

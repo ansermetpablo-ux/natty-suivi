@@ -729,6 +729,10 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 .nav-clair .nav-links a{ color: #4A4A52; }
 .nav-clair .nav-links a:hover{ color: #0B0B0D; background: rgba(11,11,13,.06); }
 .nav-clair .btn.primary{ background: linear-gradient(100deg, #0B0B0D 20%, #4B4B50 58%, #0B0B0D 90%); color: #fff; }
+/* ── Le parcours, sous le menu (nouveau.html, #parcours) ─── */
+.na-parc{ background: #fff; padding: 0; }
+.na-parc[hidden], .na[hidden], .pied-clair[hidden]{ display: none; }
+.na-parc iframe{ display: block; width: 100%; border: 0; min-height: 480px; height: calc(100vh - var(--menu, 70px)); height: calc(100dvh - var(--menu, 70px)); }
 .pied-clair{ background: #F7F4F2; color: #0B0B0D; border-top-color: rgba(11,11,13,.08); }
 .pied-clair .wordmark{ font-family: var(--expo); font-stretch: 125%; font-weight: 800; letter-spacing: -.04em; font-size: 1.3rem; }
 .pied-clair .foot-grid h4, .pied-clair .foot-grid a, .pied-clair .foot-brand p, .pied-clair .foot-legal{ color: #5D5D66; }

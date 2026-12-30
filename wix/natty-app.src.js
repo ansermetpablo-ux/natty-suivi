@@ -40,7 +40,7 @@
   var DEFAUTS = /*__DEFAUTS__*/ {};
   var ATTRIBUTS = /*__ATTRIBUTS__*/ [];
   var POLICES = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Archivo:wdth,wght@100,900;125,400;125,700;125,800;125,900&display=swap';
-  var PAGES = ['menu.html', 'suivi.html', 'offre.html', 'login.html', 'mes-commandes.html', 'cgv.html', 'cgu.html', 'confidentialite.html'];
+  var PAGES = ['menu.html', 'suivi.html', 'parcours.html', 'offre.html', 'login.html', 'mes-commandes.html', 'cgv.html', 'cgu.html', 'confidentialite.html'];
   /* La page de l'app se déduit de l'adresse de la page Wix : les attributs
      saisis dans l'éditeur Wix ne sont pas fiables (le « Nom du tag » ne
      tenait pas), l'adresse, elle, est celle qu'on choisit en créant la page. */
@@ -48,7 +48,7 @@
     /* « Mon suivi » SUR LE SITE = le récap et l'avancement de ses commandes
        (mes-commandes.html), pas l'application entière : le site n'est pas
        l'app (demande de Pablo, 23/11/2026). */
-    'suivi': 'mes-commandes.html', 'mon-suivi': 'mes-commandes.html', 'commander': 'offre.html',
+    'suivi': 'mes-commandes.html', 'mon-suivi': 'mes-commandes.html', 'commander': 'parcours.html',
     'inscription': 'login.html', 'connexion': 'login.html', 'mes-commandes': 'mes-commandes.html',
     'cgv': 'cgv.html', 'cgu': 'cgu.html', 'confidentialite': 'confidentialite.html'
   };

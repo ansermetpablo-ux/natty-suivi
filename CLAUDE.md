@@ -429,6 +429,34 @@ où l'on s'était arrêté.
 - Les repas : une journée complète se reporte sur les jours encore vides (« Repris de lundi »).
   On décrit sa semaine type une fois, puis on corrige les jours qui diffèrent.
 
+#### Le parcours de commande unique (`parcours.html`, 2026-12-30)
+**Un seul parcours, plusieurs départs.** `carte.html` et `madeforme.html` ne sont plus que
+des relais vers lui ; les sections ci-dessous qui les décrivent sont l'historique.
+
+| Bouton de l'accueil | Départ |
+|---|---|
+| « Commander », les plats, Classique, Made For Me | choix des plats |
+| les 3 objectifs, les épreuves, « Commencer » | `preparation.html?parcours=commande` (+ `but=`), puis les plats |
+| « Recevoir mon plan gratuit » | `preparation.html?suite=plan.html` : l'analyse notée, INDÉPENDANTE |
+
+Étapes : plats → compte (ou profil à valider si connecté) → semaines + graphique → adresse →
+jour et créneau → récap → Made For Me → Stripe. Logique : `assets/parcours.js`.
+- **Il s'ouvre SOUS le menu de l'accueil** (`#parcours`, un cadre) : `data-parcours` sur les
+  liens, qui gardent une vraie adresse en repli. Le bouton du menu devient « Retour à l'accueil ».
+- ⚠️ **Stripe et Google refusent les cadres** : on sort par `window.top` et on revient sur la
+  page Wix `/commander` (`<natty-app>`, qui ouvre maintenant `parcours.html`). `/commander`
+  doit être dans les Redirect URLs de Supabase.
+- ⚠️ `exact: true` dans `scripts/wix-composants.mjs` : seul le lien SANS paramètre devient
+  `/commander`, Wix servant une page vide dès qu'il y a un `?`.
+- ⚠️ **Commander sans compte** : `api/checkout.js` fabrique `invite:<uuid>` côté serveur et
+  ignore celui que le client enverrait. Le profil (allergies comprises) n'est rattaché qu'après
+  paiement, action `invite_profil`, qui vérifie la session Stripe.
+- ⚠️ `onboarding.allergies` et `aliments_refuses` sont des `text[]` : envoyés en texte, ils
+  faisaient refuser TOUTE la ligne du profil (corrigé dans `assets/prepa-compte.js`).
+- « Essayer » met une semaine, mais c'est un abonnement renouvelé chaque semaine : l'écran le dit.
+- 🔄 Non vérifié : vrai paiement, vraie connexion, vrai téléphone. Les 4 plats de la maquette
+  n'ont pas de fiche : on vend les 9 plats publiés du catalogue.
+
 #### La commande « Carte » (`carte.html`, 2026-11-28)
 Le bouton « Carte » de la formule Classique mène ici (plus à `offre.html?mode=unite`). Page
 noire, cinq étapes, une à l'écran, panier en `sessionStorage` (`natty_carte`) :

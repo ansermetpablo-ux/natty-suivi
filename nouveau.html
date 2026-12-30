@@ -51,9 +51,14 @@
       <a href="entreprises.html">Entreprises</a>
       <a id="lienCompte" href="https://natty-suivi.vercel.app/compte.html">Me connecter</a>
     </nav>
-    <a class="btn primary sm" href="#tarifs">Commander</a>
+    <a class="btn primary sm" id="navCommander" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html">Commander</a>
   </div>
 </header>
+
+<!-- ═══ LE PARCOURS ═══ Commande, objectif et analyse s'ouvrent ICI, sous le
+     menu, dans un cadre : on ne quitte pas l'accueil. Les liens gardent leur
+     vraie adresse (nouvel onglet, script absent). -->
+<section class="na-parc" id="parcours" aria-label="Votre parcours" hidden></section>
 
 <main id="top" class="na">
 
@@ -64,7 +69,7 @@
     <div class="na-ouv-txt">
       <h1>Repas<br>performants</h1>
       <p>Livrés chaque semaine pour vous accompagner dans votre préparation.</p>
-      <a class="na-noir" href="#tarifs">Commander maintenant</a>
+      <a class="na-noir" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats">Commander maintenant</a>
     </div>
   </section>
 
@@ -73,19 +78,19 @@
        glissent. Le clic mène au questionnaire, objectif déjà choisi, puis à
        la commande (?but=, assets/preparation.js). -->
   <section class="obj" id="objectifs" aria-label="Votre objectif">
-    <a class="obj-p obj-0" href="https://natty-suivi.vercel.app/preparation.html?but=prendre&amp;suite=carte.html">
+    <a class="obj-p obj-0" data-parcours="objectif&amp;but=prendre" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=prendre">
       <img class="obj-fond" src="img/accueil/fond-masse.webp" alt="" width="1400" height="1008">
       <span class="obj-sujet"><img src="img/accueil/corps-masse.webp" alt="Un homme torse nu soulève un haltère" width="397" height="1373"></span>
       <span class="obj-nom"><span><b>Prise de<br>masse</b><small>Ultra protéiné</small></span></span>
       <span class="obj-desc"><span><p>Assez de calories et de protéines pour construire du muscle, sans compter ni cuisiner. Vos portions suivent votre poids et vos séances.</p><span class="obj-cta">Prendre du muscle<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></span>
     </a>
-    <a class="obj-p obj-1" href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;suite=madeforme.html">
+    <a class="obj-p obj-1" data-parcours="objectif&amp;but=perf" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf">
       <img class="obj-fond" src="img/accueil/fond-performance.webp" alt="" width="1400" height="1008">
       <span class="obj-sujet"><img src="img/accueil/corps-performance.webp" alt="Un coureur en haut rouge, mains sur les hanches" width="350" height="943"></span>
       <span class="obj-nom"><span><b>Performance</b><small>Voir les menus</small></span></span>
       <span class="obj-desc"><span><p>Des menus calés sur votre entraînement&nbsp;: les glucides avant l’effort, les protéines après, et un nutritionniste qui ajuste jusqu’au jour&nbsp;J.</p><span class="obj-cta">Préparer ma performance<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></span>
     </a>
-    <a class="obj-p obj-2" href="https://natty-suivi.vercel.app/preparation.html?but=perdre&amp;suite=carte.html">
+    <a class="obj-p obj-2" data-parcours="objectif&amp;but=perdre" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perdre">
       <img class="obj-fond" src="img/accueil/fond-perte.webp" alt="" width="1400" height="1008">
       <span class="obj-sujet"><img src="img/accueil/corps-perte.webp" alt="Une femme en tenue de sport prune" width="416" height="1105"></span>
       <span class="obj-nom"><span><b>Perte de<br>poids</b><small>Voir le programme</small></span></span>
@@ -106,26 +111,26 @@
     <h2 class="na-titre" data-rv>La nutrition<br>gastronomique</h2>
     <p class="na-chapo" data-rv>Un objectif ne s'atteint jamais aussi bien que lorsqu'on prend plaisir à le poursuivre. Natty réunit la rigueur de la nutrition sportive et l'exigence de la gastronomie.</p>
     <div class="na-plats" data-rv>
-      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-poulet.webp" alt="Poulet laqué, riz et cébette" width="619" height="619" loading="lazy"></span><b>Poulet laqué</b><small>riz et cébette</small><i>Voir la carte</i></a>
-      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-boeuf.webp" alt="Bœuf grillé, frites de patate douce" width="619" height="619" loading="lazy"></span><b>Bœuf grillé</b><small>frites de patate douce</small><i>Voir la carte</i></a>
-      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-saumon.webp" alt="Saumon rôti, pommes grenaille et épinards" width="619" height="619" loading="lazy"></span><b>Saumon rôti</b><small>pommes grenaille et épinards</small><i>Voir la carte</i></a>
-      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/plat-poisson.webp" alt="Poisson blanc, asperges et jeunes légumes" width="619" height="619" loading="lazy"></span><b>Poisson blanc</b><small>asperges et jeunes légumes</small><i>Voir la carte</i></a>
-      <a class="na-plat" href="https://natty-suivi.vercel.app/carte.html"><span class="im"><img src="img/accueil/banquette.webp" alt="Création du chef, betterave en spirales" width="619" height="619" loading="lazy"></span><b>Création du chef</b><small>betterave en spirales</small><i>Voir la carte</i></a>
+      <a class="na-plat" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats"><span class="im"><img src="img/accueil/plat-poulet.webp" alt="Poulet laqué, riz et cébette" width="619" height="619" loading="lazy"></span><b>Poulet laqué</b><small>riz et cébette</small><i>Voir la carte</i></a>
+      <a class="na-plat" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats"><span class="im"><img src="img/accueil/plat-boeuf.webp" alt="Bœuf grillé, frites de patate douce" width="619" height="619" loading="lazy"></span><b>Bœuf grillé</b><small>frites de patate douce</small><i>Voir la carte</i></a>
+      <a class="na-plat" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats"><span class="im"><img src="img/accueil/plat-saumon.webp" alt="Saumon rôti, pommes grenaille et épinards" width="619" height="619" loading="lazy"></span><b>Saumon rôti</b><small>pommes grenaille et épinards</small><i>Voir la carte</i></a>
+      <a class="na-plat" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats"><span class="im"><img src="img/accueil/plat-poisson.webp" alt="Poisson blanc, asperges et jeunes légumes" width="619" height="619" loading="lazy"></span><b>Poisson blanc</b><small>asperges et jeunes légumes</small><i>Voir la carte</i></a>
+      <a class="na-plat" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats"><span class="im"><img src="img/accueil/banquette.webp" alt="Création du chef, betterave en spirales" width="619" height="619" loading="lazy"></span><b>Création du chef</b><small>betterave en spirales</small><i>Voir la carte</i></a>
     </div>
   </section>
 
   <!-- ═══ LE FONCTIONNEMENT ═══ -->
   <section class="na-fonct" id="fonctionnement">
-    <a class="na-fonct-photo" href="https://natty-suivi.vercel.app/preparation.html" aria-label="Commencer mon questionnaire"><img src="img/accueil/halteres.webp" alt="" width="1010" height="1200" loading="lazy"></a>
+    <a class="na-fonct-photo" data-parcours="objectif" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande" aria-label="Commencer mon questionnaire"><img src="img/accueil/halteres.webp" alt="" width="1010" height="1200" loading="lazy"></a>
     <div class="na-fonct-txt">
       <h2 class="na-titre" data-rv>Le<br>fonctionnement</h2>
       <ol class="na-etapes">
-        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/preparation.html?section=profil"><span>Nous calculons vos besoins nutritionnels en fonction de vos habitudes et de vos objectifs.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/preparation.html?section=entrainement"><span>Nous analysons votre programme d'entraînement&nbsp;: l'intensité, les charges et les différentes phases.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/plan.html"><span>Notre expert de la nutrition crée pour vous un programme nutritionnel complet et de haute précision.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-        <li data-rv><a class="et" href="https://natty-suivi.vercel.app/carte.html"><span>Notre chef, Francis D'Almeida, cuisine pour vous chaque semaine des plats d'exception.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li data-rv><a class="et" data-parcours="objectif" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande"><span>Nous calculons vos besoins nutritionnels en fonction de vos habitudes et de vos objectifs.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li data-rv><a class="et" data-parcours="objectif" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande"><span>Nous analysons votre programme d'entraînement&nbsp;: l'intensité, les charges et les différentes phases.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li data-rv><a class="et" data-parcours="analyse" href="https://natty-suivi.vercel.app/preparation.html?suite=plan.html"><span>Notre expert de la nutrition crée pour vous un programme nutritionnel complet et de haute précision.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li data-rv><a class="et" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats"><span>Notre chef, Francis D'Almeida, cuisine pour vous chaque semaine des plats d'exception.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
       </ol>
-      <a class="na-biais nacre" href="https://natty-suivi.vercel.app/preparation.html"><span>Commencer</span></a>
+      <a class="na-biais nacre" data-parcours="objectif" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande"><span>Commencer</span></a>
     </div>
   </section>
 
@@ -133,7 +138,7 @@
   <section class="na-form" id="tarifs">
     <h2 class="na-titre" data-rv>Formules</h2>
     <div class="fms">
-      <a class="fm cla" href="https://natty-suivi.vercel.app/carte.html">
+      <a class="fm cla" data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats">
         <h3>Classique</h3>
         <div class="fm-im"><img src="img/accueil/fourchette-clair.webp" alt="Une bouchée de bœuf sur purée, au bout d'une fourchette" width="898" height="763" loading="lazy"></div>
         <div class="fm-prix"><b class="num">9</b><span class="e">€<small>EUROS</small></span><i class="s" aria-hidden="true"></i><span class="r"><span>REPAS</span></span></div>
@@ -146,7 +151,7 @@
         </ul>
         <span class="fm-cta">Choisir Classique<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
       </a>
-      <a class="fm mfm" href="https://natty-suivi.vercel.app/madeforme.html">
+      <a class="fm mfm" data-parcours="plats&amp;formule=madeforme" href="https://natty-suivi.vercel.app/parcours.html?depart=plats&amp;formule=madeforme">
         <h3>Made For Me</h3>
         <div class="fm-im"><img src="img/accueil/madeforme-clair.webp" alt="Côte d'agneau grillée, purée, carottes rôties et lentilles" width="904" height="648" loading="lazy"></div>
         <div class="fm-prix"><b class="num">12</b><span class="e">€<small>EUROS</small></span><i class="s" aria-hidden="true"></i><span class="r"><span>REPAS</span></span></div>
@@ -167,22 +172,22 @@
   <section class="na-comp" id="objectif">
     <h2 class="na-titre" data-rv>Vous préparez<br>une compétition&nbsp;?</h2>
     <div class="ep">
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=hyrox" class="e-hyrox"><b>Hyrox</b></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf" class="e-atx"><b>ATX</b><small>Athletic Training Xtreme</small></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=course" class="e-marathon"><small>Marathon de</small><b>Paris</b></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-mma"><b>MMA</b></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=hyrox" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=hyrox" class="e-hyrox"><b>Hyrox</b></a>
+      <a data-parcours="objectif&amp;but=perf" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf" class="e-atx"><b>ATX</b><small>Athletic Training Xtreme</small></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=course" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=course" class="e-marathon"><small>Marathon de</small><b>Paris</b></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=combat" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=combat" class="e-mma"><b>MMA</b></a>
     </div>
     <p class="ep-sous">Boxe et pieds-poings, à Paris et autour</p>
     <div class="ep">
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-france"><small>Championnats de</small><b>France</b><small>Boxe anglaise</small></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-ceint"><b>Les Ceintures</b><small>Tournoi international · Argenteuil</small></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-league"><b>The League</b><small>Boxe loisir · Paris</small></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-glory"><b>Glory</b><small>Kickboxing</small></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-kick"><b>Kickboxing</b><small>Championnat du monde · Grand Palais</small></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf&amp;discipline=combat" class="e-muay"><b>Muay-thaï</b><small>Championnats d’Europe · Paris</small></a>
-      <a href="https://natty-suivi.vercel.app/preparation.html?but=perf" class="e-autre">Autres compétitions</a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=combat" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=combat" class="e-france"><small>Championnats de</small><b>France</b><small>Boxe anglaise</small></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=combat" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=combat" class="e-ceint"><b>Les Ceintures</b><small>Tournoi international · Argenteuil</small></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=combat" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=combat" class="e-league"><b>The League</b><small>Boxe loisir · Paris</small></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=combat" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=combat" class="e-glory"><b>Glory</b><small>Kickboxing</small></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=combat" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=combat" class="e-kick"><b>Kickboxing</b><small>Championnat du monde · Grand Palais</small></a>
+      <a data-parcours="objectif&amp;but=perf&amp;discipline=combat" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf&amp;discipline=combat" class="e-muay"><b>Muay-thaï</b><small>Championnats d’Europe · Paris</small></a>
+      <a data-parcours="objectif&amp;but=perf" href="https://natty-suivi.vercel.app/preparation.html?parcours=commande&amp;but=perf" class="e-autre">Autres compétitions</a>
     </div>
-    <a class="na-noir na-plan" href="https://natty-suivi.vercel.app/plan.html">Recevoir mon plan gratuit</a>
+    <a class="na-noir na-plan" data-parcours="analyse" href="https://natty-suivi.vercel.app/preparation.html?suite=plan.html">Recevoir mon plan gratuit</a>
   </section>
 </main>
 
@@ -197,8 +202,8 @@
         <h4>Produit</h4>
         <ul>
           <li><a href="#tarifs">Les formules</a></li>
-          <li><a href="#tarifs">Commander</a></li>
-          <li><a href="https://natty-suivi.vercel.app/preparation.html">Tester ma préparation</a></li>
+          <li><a data-parcours="plats" href="https://natty-suivi.vercel.app/parcours.html?depart=plats">Commander</a></li>
+          <li><a data-parcours="analyse" href="https://natty-suivi.vercel.app/preparation.html?suite=plan.html">Tester ma préparation</a></li>
           <li><a href="https://apps.apple.com/fr/app/natty-nutrition/id6805629752">Application iPhone</a></li>
           <li><a href="entreprises.html">Pour les entreprises</a></li>
         </ul>
@@ -275,6 +280,62 @@ try { CALME = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e
   els.forEach(function (e) { io.observe(e); });
   /* Filet : un élément jamais signalé finit quand même par paraître. */
   setTimeout(function () { els.forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight) e.classList.add('vu'); }); }, 4000);
+})();
+</script>
+<script>
+/* ── Le parcours, sous le menu ───────────────────────────────
+   data-parcours = plats | objectif | analyse, plus ses paramètres. */
+(function () {
+  var sec = document.getElementById('parcours'), acc = document.getElementById('top'), nav = document.getElementById('nav'), cmd = document.getElementById('navCommander');
+  var pied = document.querySelector('footer'), cadre = null;
+  var chezNous = /^(localhost|127\.0\.0\.1|natty-suivi\.vercel\.app)$/.test(location.hostname);
+  var BASE = chezNous ? '/' : 'https://natty-suivi.vercel.app/';
+  /* Le paiement et la connexion Google quittent le cadre : ils reviennent sur
+     /commander, qui sait rouvrir le parcours (<natty-app>). */
+  var RETOUR = chezNous ? '' : 'retour=' + encodeURIComponent(location.origin + '/commander');
+  function adresse(v) {
+    var i = v.indexOf('&'), nom = i < 0 ? v : v.slice(0, i), q = i < 0 ? '' : v.slice(i + 1);
+    var p = { plats: ['parcours.html', 'depart=plats'], objectif: ['preparation.html', 'parcours=commande'], analyse: ['preparation.html', 'suite=plan.html'], reprise: ['parcours.html', ''] }[nom] || ['parcours.html', ''];
+    var l = [p[1], q, RETOUR].filter(Boolean).join('&');
+    return BASE + p[0] + (l ? '?' + l : '');
+  }
+  function noter(v) { try { if (v) sessionStorage.setItem('natty-parcours', v); else sessionStorage.removeItem('natty-parcours'); } catch (e) {} }
+  function mesurer() { sec.style.setProperty('--menu', nav.offsetHeight + 'px'); }
+  function ouvrir(v, silence) {
+    if (cadre) cadre.remove();
+    cadre = document.createElement('iframe');
+    cadre.title = 'Votre parcours Natty'; cadre.setAttribute('allow', 'payment');
+    cadre.src = adresse(v);
+    sec.appendChild(cadre);
+    mesurer();
+    sec.hidden = false; acc.hidden = true; if (pied) pied.hidden = true;
+    cmd.textContent = 'Retour à l’accueil';
+    noter(v);
+    if (!silence && location.hash !== '#parcours') try { history.pushState(null, '', '#parcours'); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  function fermer() {
+    if (sec.hidden) return;
+    if (cadre) cadre.remove(); cadre = null;
+    sec.hidden = true; acc.hidden = false; if (pied) pied.hidden = false;
+    cmd.textContent = 'Commander'; noter('');
+    if (location.hash === '#parcours') try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  [].forEach.call(document.querySelectorAll('[data-parcours]'), function (a) {
+    a.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      ev.preventDefault();
+      if (a === cmd && !sec.hidden) fermer(); else ouvrir(a.getAttribute('data-parcours'));
+    });
+  });
+  /* Le mot NATTY et les ancres du menu ramènent à l'accueil. */
+  [].forEach.call(nav.querySelectorAll('a[href^="#"]'), function (a) { a.addEventListener('click', fermer); });
+  window.addEventListener('popstate', function () { if (location.hash !== '#parcours') fermer(); });
+  window.addEventListener('resize', mesurer);
+  /* Le cadre a rejoint la commande : un rechargement reprend là. */
+  window.addEventListener('message', function (ev) { if (cadre && ev.source === cadre.contentWindow && ev.data === 'natty:commande') noter('reprise'); });
+  if (location.hash === '#parcours') { var v0 = ''; try { v0 = sessionStorage.getItem('natty-parcours') || ''; } catch (e) {} ouvrir(v0 || 'reprise', true); }
 })();
 </script>
 <script>
