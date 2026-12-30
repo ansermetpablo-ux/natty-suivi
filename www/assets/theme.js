@@ -137,7 +137,9 @@
         '--nt-voile:rgba(20,20,30,.42)}' +
       ':root[data-theme="dark"]{--nt-bg:#0e0e11;--nt-card:#1c1c22;--nt-ink:#f4f4f7;' +
         '--nt-on-ink:#0e0e11;--nt-muted:#8e8e99;--nt-line:#2a2a32;--nt-ombre:rgba(0,0,0,.6);' +
-        '--nt-voile:rgba(0,0,0,.62)}';
+        '--nt-voile:rgba(0,0,0,.62)}' +
+      /* Dans un cadre du site, le même noir que lui (css/nuit.css). */
+      (EN_CADRE ? ':root[data-theme="dark"]{--bg:#050506!important;--nt-bg:#050506}' : '');
     (document.head || document.documentElement).appendChild(s);
   }
 

@@ -20,11 +20,11 @@
      Le site et l'application doivent être la même marque, pas deux cousines.
      Natty est noir et blanc. Vert, ambre et rouge ne servent qu'à dire un
      état — jamais à décorer. */
-  --bg:        #0E0E11;
-  --surface:   #17171B;
-  --surface-2: #1F1F26;
+  --bg:        #050506;
+  --surface:   #101013;
+  --surface-2: #19191E;
   --ink:       #F4F4F7;
-  --on-ink:    #0E0E11;
+  --on-ink:    #050506;
   --muted:     #8E8E99;
   --icon-mut:  #B5B5BD;
   --line:      #2A2A32;
@@ -916,5 +916,5 @@ dialog.explique::backdrop{ background: rgba(10,10,12,.55); backdrop-filter: blur
 .theme-btn .soleil, :root[data-theme="dark"] .theme-btn .lune{ display: none; }
 :root[data-theme="dark"] .theme-btn .soleil{ display: block; }
 /* La photo de fond de l'ouverture est blanche : la nuit, une simple lueur. */
-:root[data-theme="dark"] .na-ouv{ background: radial-gradient(70% 90% at 78% 50%, #2E2A2C 0%, #17171B 55%, #0E0E11 100%); }
+:root[data-theme="dark"] .na-ouv{ background: radial-gradient(70% 90% at 78% 50%, #2E2A2C 0%, #101013 55%, #050506 100%); }
 :root[data-theme="dark"] .na-ouv-fond{ display: none; }

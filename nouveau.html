@@ -267,7 +267,7 @@
     page.setAttribute('data-natty-theme', t);
     if (!document.body.querySelector('#natty-nuit-wix')) {
       var st = document.createElement('style'); st.id = 'natty-nuit-wix';
-      st.textContent = 'html[data-natty-theme="dark"],html[data-natty-theme="dark"] body,html[data-natty-theme="dark"] .wixui-page,html[data-natty-theme="dark"] [id^="bgLayers_"] div{background-color:#0E0E11!important}';
+      st.textContent = 'html[data-natty-theme="dark"],html[data-natty-theme="dark"] body,html[data-natty-theme="dark"] .wixui-page,html[data-natty-theme="dark"] [id^="bgLayers_"] div{background-color:#050506!important}';
       document.body.appendChild(st);
     }
     [].forEach.call(document.querySelectorAll('iframe'), function (f) { try { f.contentWindow.postMessage({ nattyTheme: t }, '*'); } catch (e) {} });

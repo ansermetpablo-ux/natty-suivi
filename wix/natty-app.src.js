@@ -168,7 +168,7 @@
         try { racine.querySelector('.cadre').contentWindow.postMessage({ nattyTheme: t }, '*'); } catch (e) {}
       }
       var st = document.createElement('style');
-      st.textContent = 'html[data-natty-theme="dark"],html[data-natty-theme="dark"] body,html[data-natty-theme="dark"] .wixui-page,html[data-natty-theme="dark"] [id^="bgLayers_"] div{background-color:#0E0E11!important}';
+      st.textContent = 'html[data-natty-theme="dark"],html[data-natty-theme="dark"] body,html[data-natty-theme="dark"] .wixui-page,html[data-natty-theme="dark"] [id^="bgLayers_"] div{background-color:#050506!important}';
       document.head.appendChild(st);
       poser(choix() || systeme());
       if (b) b.addEventListener('click', function () {

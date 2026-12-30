@@ -31,26 +31,26 @@
 }
 :root[data-theme="dark"]{
   color-scheme: dark;
-  --fond: #0E0E11; --encre: #F4F4F7; --sur-encre: #0E0E11; --encre-2: #D2D2D9;
+  --fond: #050506; --encre: #F4F4F7; --sur-encre: #050506; --encre-2: #D2D2D9;
   --t2: #BDBDC6; --t3: #9C9CA7;
-  --plage: #1A1A1F; --filet: rgba(244,244,247,.13); --bord: #4C4C57;
+  --plage: #131316; --filet: rgba(244,244,247,.13); --bord: #4C4C57;
   --photo: #E9E4E0;
-  --voile: rgba(14,14,17,.9); --voile-0: rgba(14,14,17,0);
-  --voile-nav: rgba(14,14,17,.84); --survol: rgba(244,244,247,.09);
+  --voile: rgba(5,5,6,.9); --voile-0: rgba(5,5,6,0);
+  --voile-nav: rgba(5,5,6,.84); --survol: rgba(244,244,247,.09);
   /* La nacre devient un métal sombre, l'aplat noir un métal clair. */
-  --nacre: linear-gradient(104deg, #1D1D22 0%, #222228 38%, #4A4A54 62%, #26262C 80%, #1D1D22 100%);
-  --plaque: radial-gradient(130% 105% at 4% 0%, #1A1A1F 40%, #43434C 60%, #222227 74%, #1A1A1F 100%);
-  --plaque-2: radial-gradient(130% 105% at 96% 100%, #1A1A1F 40%, #43434C 60%, #222227 74%, #1A1A1F 100%);
+  --nacre: linear-gradient(104deg, #141418 0%, #1A1A1F 38%, #41414A 62%, #1D1D22 80%, #141418 100%);
+  --plaque: radial-gradient(130% 105% at 4% 0%, #131316 40%, #3A3A43 60%, #1A1A1F 74%, #131316 100%);
+  --plaque-2: radial-gradient(130% 105% at 96% 100%, #131316 40%, #3A3A43 60%, #1A1A1F 74%, #131316 100%);
   --metal: linear-gradient(100deg, #F4F4F7 18%, #A9A9B3 55%, #F4F4F7 88%);
   --reflet: rgba(255,255,255,.09); --eclat: rgba(255,255,255,.13); --lisere: rgba(255,255,255,.08);
-  --aura: radial-gradient(circle, rgba(96,88,92,.24), rgba(14,14,17,0) 58%);
+  --aura: radial-gradient(circle, rgba(96,88,92,.24), rgba(5,5,6,0) 58%);
 
   /* Les jetons propres aux pages. */
-  --bg: #0E0E11; --ink: #F4F4F7; --on-ink: #0E0E11; --muted: #9C9CA7; --line: #2C2C35;
-  --surface: #17171B; --surface-2: #1F1F26;
-  --faded: #1A1A1F; --faded-2: #34343D;
-  --card: #1A1A1F; --txt: #F4F4F7; --si: inset 0 0 0 1px #4C4C57;
-  --gris: #BDBDC6; --gris-2: #9C9CA7; --sable: #1A1A1F; --trait: #2C2C35;
+  --bg: #050506; --ink: #F4F4F7; --on-ink: #050506; --muted: #9C9CA7; --line: #26262D;
+  --surface: #101013; --surface-2: #19191E;
+  --faded: #131316; --faded-2: #34343D;
+  --card: #131316; --txt: #F4F4F7; --si: inset 0 0 0 1px #4C4C57;
+  --gris: #BDBDC6; --gris-2: #9C9CA7; --sable: #131316; --trait: #26262D;
   --or: #D9A94A; --rouge: #FF7A70; --vert: #3DDC62; --ambre: #FFB340;
   --green: #3DDC62; --amber: #FFB340; --red: #FF7A70;
 }
