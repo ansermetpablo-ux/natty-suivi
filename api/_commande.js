@@ -33,7 +33,8 @@ const SB_URL = 'https://hrsvcelmwdlcswwagxfa.supabase.co';
 const ORIGIN = 'https://natty-suivi.vercel.app';
 const CONTACT = 'contact@natty-nutrition.com';
 export const CRENEAUX = ['11h30 – 13h30', '12h – 14h', '18h – 20h', '19h – 21h'];
-import { createHash } from 'node:crypto';
+/* ⚠️ Pas de module `node:` ici : api/webhook.js importe ce fichier et tourne en
+   edge — Vercel refuse alors TOUT le déploiement (30/12/2026). */
 export const DELAI_JOURS = 7;           // commande → livraison, au plus tôt
 const DELAI_MODIF = 2;                  // aujourd'hui → livraison modifiée, au plus tôt
 const FENETRE = 60;                     // une date au-delà de 60 jours est une faute de frappe
@@ -361,7 +362,8 @@ export async function retrouver(o) {
     }).join('') + '<p style="margin:0;font-size:12px;line-height:1.5;color:#9a9aaa;">Ce lien ouvre votre commande : ne le partagez pas. Vous n’avez rien demandé ? Ignorez cet email.</p>';
     /* Un clic répété, ou quelqu'un qui s'acharne sur l'adresse d'un autre : un
        seul email par tranche de 10 minutes, retenu par Resend. */
-    const unique = 'suivi-' + createHash('sha256').update(mail + Math.floor(Date.now() / 600000)).digest('hex').slice(0, 40);
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(mail + Math.floor(Date.now() / 600000)));
+    const unique = 'suivi-' + [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
     await envoyerEmail(mail, 'Votre commande Natty', gabarit({ titre: 'Votre commande', intro: 'Suivez-la ou modifiez sa livraison en un clic.', corps }), unique);
   }
   return { envoye: true };
