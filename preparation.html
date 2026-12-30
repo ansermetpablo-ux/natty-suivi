@@ -29,6 +29,7 @@
   selon la charge, protéines 1,6 à 2,2 g/kg, 0,3 g/kg par repas).
   ════════════════════════════════════════════════════════════════
 -->
+<link rel="stylesheet" href="css/objectifs.css">
 <style>
 :root{
   --bg: #FFFFFF;
@@ -92,6 +93,20 @@ input{ font: inherit; color: inherit; }
 .scene.large .scene-in{ max-width: 760px; }
 .scene.haut .scene-in{ margin-top: 0; }
 .scene.sort{ pointer-events: none; }
+
+/* L'objectif, comme sur l'accueil : trois panneaux sur toute la largeur. */
+.scene.objectifs{ --expo: var(--display); --gutter: 22px; padding-inline: 0; }
+.objectifs .scene-in{ max-width: none; text-align: center; }
+.objectifs .aide{ margin-inline: auto; }
+.objectifs .obj{ margin-top: 26px; text-align: left; }
+.objectifs .obj-p{ width: 100%; text-align: left; }
+.objectifs .obj-nom b, .objectifs .obj-nom small, .objectifs .obj-desc p{ color: #fff; }
+.objectifs .obj-p:focus-visible{ outline: none; }
+.forme{ display: inline-flex; align-items: center; gap: 12px; min-height: 58px; margin: 24px 22px 0; padding: 0 28px; border-radius: 999px; font-weight: 600; background: linear-gradient(104deg, #FDF6F5 0%, #FBF8F7 38%, #D9D9DB 62%, #F6F5F5 80%, #FDF8F7 100%); box-shadow: 0 14px 34px -14px rgba(20,20,30,.26); transition: background .3s, color .3s; }
+.forme svg{ width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.forme.on{ background: var(--ink); color: var(--on-ink); }
+@media (min-width: 1001px){ .objectifs .obj{ height: clamp(340px, calc(100vh - 380px), 640px); } }
+@media (max-width: 1000px){ .objectifs .obj-p{ height: 168px; } .objectifs .obj-p.on{ height: 470px; } .objectifs .obj-nom > span{ top: 48px; } }
 
 h1.q{
   font-family: var(--display); font-stretch: 125%; font-weight: 800; letter-spacing: -.045em;  margin: 0;

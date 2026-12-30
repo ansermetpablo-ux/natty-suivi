@@ -367,6 +367,9 @@ function completer(o) {
   Object.keys(n).forEach(function (k) { if (o[k] === undefined) o[k] = n[k]; });
   if (!o.prefs || typeof o.prefs !== 'object') o.prefs = n.prefs;
   if (!o.but && o.objectif) o.but = (o.competition && o.competition !== 'aucune') ? 'perf' : o.objectif === 'seche' ? 'perdre' : o.objectif === 'masse' ? 'prendre' : o.objectif === 'forme' ? 'forme' : 'perf';
+  /* Les repas sautés ne se demandent plus (30/12/2026) : une vieille réponse
+     pèserait sur l'analyse sans pouvoir être corrigée. */
+  o.sautes = null; o.joursSautes = [];
   if (!o.programme && o.creneaux && Object.keys(o.creneaux).length) o.programme = 'oui';
   if (!o.diete && o.repas && Object.keys(o.repas).length) o.diete = 'oui';
   return o;
@@ -443,13 +446,11 @@ function parcours() {
   /* 4. L'alimentation : les habitudes seulement. */
   l.push('diete');
   if (S.diete === 'oui') l.push('repas');
-  else if (S.diete === 'non' || S.diete === 'simple') {
-    l.push('nbRepas', 'sautes');
-    if (S.sautes > 0) l.push('joursSautes');
-  } else if (S.diete === 'passer' && !COMMANDE) l.push('sansAlim');
+  else if (S.diete === 'non' || S.diete === 'simple') l.push('nbRepas');
+  else if (S.diete === 'passer' && !COMMANDE) l.push('sansAlim');
   /* 5. L'app, puis les préférences. */
   if (!COMMANDE) l.push('introAnalyse');
-  l.push('regime', 'allergies', 'refus', 'calcul', 'resultat');
+  l.push('regime', 'allergies', 'calcul', 'resultat');
   return l;
 }
 /* Les sections du questionnaire, pour y revenir depuis le compte. */
@@ -460,7 +461,7 @@ function etatSections() {
     objectif: !!(S.but && S.objectif && (!objPoids() || S.poidsCible)),
     entrainement: S.programme === 'oui' && sessions().length > 0 && sessions().every(function (k) { var s = seance(k); return s.type && (s.copie || s.exos.length); }),
     alimentation: S.diete === 'oui' ? [0, 1, 2, 3, 4, 5, 6].every(function (d) { var r = S.repas[d]; return r && r.pdj && r.dej && r.din; })
-      : (S.diete === 'non' || S.diete === 'simple') ? S.sautes != null : false,
+      : (S.diete === 'non' || S.diete === 'simple') ? !!S.nbRepas : false,
     preferences: !!(S.prefs && S.prefs.regime)
   };
 }
@@ -924,19 +925,53 @@ var SCENES = {
       }
     };
   },
+  /* Les panneaux de l'accueil (css/objectifs.css). Souris : survoler ouvre,
+     cliquer choisit et avance. Doigt : un tap choisit et ouvre, un second (ou
+     « Continuer ») avance. */
   but: function () {
+    var P = [
+      ['prendre', 'masse', 'Prise de<br>masse', 'Ultra protéiné', 'Assez de calories et de protéines pour construire du muscle, sans compter ni cuisiner.', 'Prendre du muscle'],
+      ['perf', 'performance', 'Performance', 'Compétition ou sport', 'Les glucides avant l’effort, les protéines après : tout se cale sur ton entraînement.', 'Préparer ma performance'],
+      ['perdre', 'perte', 'Perte de<br>poids', 'Garder le muscle', 'Un déficit mesuré, des assiettes qui rassasient, assez de protéines pour garder ton muscle.', 'Perdre du poids']
+    ];
     return {
+      classe: 'objectifs',
       html: titre('Quel est ton objectif ?') + aide('Tout le reste se règle là-dessus.')
-        + '<div class="ctrl choix" data-c style="--c:2">' + BUTS.map(function (b) {
-          return '<button type="button" class="carte' + (S.but === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + ico(b.ico) + '<b>' + b.nom + '</b><span>' + b.sous + '</span></button>';
-        }).join('') + '</div>',
+        + '<div class="obj" data-c style="--c:2" role="group" aria-label="Ton objectif">' + P.map(function (x, i) {
+          return '<button type="button" class="obj-p obj-' + i + '" data-v="' + x[0] + '" aria-pressed="' + (S.but === x[0]) + '"><img class="obj-fond" src="img/accueil/fond-' + x[1] + '.webp" alt="">'
+            + '<span class="obj-sujet"><img src="img/accueil/corps-' + x[1] + '.webp" alt=""></span><span class="obj-nom"><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></span>'
+            + '<span class="obj-desc"><span><p>' + x[4] + '</p><span class="obj-cta">' + x[5] + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></span></button>';
+        }).join('') + '</div><button type="button" class="forme' + (S.but === 'forme' ? ' on' : '') + '" data-c style="--c:3" data-v="forme" aria-pressed="' + (S.but === 'forme') + '">' + ico('coeur') + 'Être en forme, manger mieux</button>',
       valide: function () { return !!S.but; },
       monter: function (el) {
-        choixUnique(el, '.carte', 'but', function (v) {
+        var sec = el.querySelector('.obj'), p = [].slice.call(sec.querySelectorAll('.obj-p')), forme = el.querySelector('.forme'), attente = 0, doigt = false;
+        function choisi() { return p.map(function (e) { return e.getAttribute('data-v'); }).indexOf(S.but); }
+        function ouvrir(i) {
+          clearTimeout(attente);
+          if (i < 0) sec.removeAttribute('data-on'); else sec.setAttribute('data-on', i);
+          p.forEach(function (e, k) { e.classList.toggle('on', k === i); });
+        }
+        function choisir(v) {
           var b = BUTS.filter(function (x) { return x.id === v; })[0];
           if (S.but !== v) { S.poidsCible = null; S.cible = null; S.competition = ''; S.objectif = b.obj; }
-          S.but = v; setTimeout(suivant, 420);
+          S.but = v; garder(); verifier();
+          p.concat(forme).forEach(function (e) { e.setAttribute('aria-pressed', e.getAttribute('data-v') === v); });
+          forme.classList.toggle('on', v === 'forme'); ouvrir(choisi());
+        }
+        p.forEach(function (e, i) {
+          e.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse' && !e.classList.contains('on')) { clearTimeout(attente); attente = setTimeout(function () { ouvrir(i); }, 110); } });
+          e.addEventListener('pointerdown', function (ev) { doigt = ev.pointerType !== 'mouse'; });
+          e.addEventListener('focus', function () { var v = true; try { v = e.matches(':focus-visible'); } catch (x) {} if (v && !doigt) ouvrir(i); });
+          e.addEventListener('click', function () {
+            var deja = S.but === e.getAttribute('data-v') && e.classList.contains('on');
+            choisir(e.getAttribute('data-v'));
+            if (!doigt || deja) setTimeout(suivant, 420);
+            doigt = false;
+          });
         });
+        sec.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') { clearTimeout(attente); attente = setTimeout(function () { ouvrir(choisi()); }, 260); } });
+        forme.addEventListener('click', function () { choisir('forme'); setTimeout(suivant, 420); });
+        ouvrir(choisi());
       }
     };
   },
@@ -979,7 +1014,7 @@ var SCENES = {
       html: titre('Ton analyse sera moins précise')
         + aide('Sans tes repas, on part d’une alimentation moyenne : tes notes et tes conseils ne parleront pas vraiment de toi.')
         + aide('Tu pourras la compléter à tout moment depuis ton compte, dans <b>Mon profil</b>.', 2)
-        + '<button type="button" class="raccourci" data-c style="--c:3" id="court">Répondre en version courte (2 questions)</button>',
+        + '<button type="button" class="raccourci" data-c style="--c:3" id="court">Répondre en version courte (1 question)</button>',
       cta: 'Continuer sans',
       monter: function (el) {
         el.querySelector('#court').addEventListener('click', function () { S.diete = 'simple'; garder(); aller(S.pas, 1); });
@@ -995,34 +1030,6 @@ var SCENES = {
         }).join('') + '</div>',
       valide: function () { return !!S.nbRepas; },
       monter: function (el) { choixUnique(el, '.carte', 'nbRepas', function (v) { S.nbRepas = +v; setTimeout(suivant, 420); }); }
-    };
-  },
-  sautes: function () {
-    var o = [[0, 'Jamais'], [2, '1 ou 2 fois'], [4, '3 à 5 fois'], [7, 'Plus de 5 fois']];
-    return {
-      html: titre('Tu sautes un repas combien de fois par semaine ?')
-        + '<div class="ctrl choix" data-c style="--c:2">' + o.map(function (x) {
-          return '<button type="button" class="carte' + (S.sautes === x[0] ? ' on' : '') + '" data-v="' + x[0] + '"><b>' + x[1] + '</b></button>';
-        }).join('') + '</div>',
-      valide: function () { return S.sautes != null; },
-      monter: function (el) { choixUnique(el, '.carte', 'sautes', function (v) { S.sautes = +v; setTimeout(suivant, 420); }); }
-    };
-  },
-  joursSautes: function () {
-    return {
-      html: titre('Quels jours, le plus souvent ?') + aide('Touche les jours. Si ça varie, continue sans rien toucher.')
-        + '<div class="ctrl puces" data-c style="--c:2">' + JOURS.map(function (j, d) {
-          return '<button type="button" class="puce' + (S.joursSautes.indexOf(d) >= 0 ? ' on' : '') + '" data-v="' + d + '">' + j + '</button>';
-        }).join('') + '</div>',
-      monter: function (el) {
-        el.querySelectorAll('.puce').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var v = +b.getAttribute('data-v'), i = S.joursSautes.indexOf(v);
-            if (i >= 0) S.joursSautes.splice(i, 1); else S.joursSautes.push(v);
-            b.classList.toggle('on', i < 0); garder();
-          });
-        });
-      }
     };
   },
   introAnalyse: function () {
@@ -1064,32 +1071,22 @@ var SCENES = {
     };
   },
   allergies: function () {
+    /* La dernière question : le bouton annonce la suite. */
+    var fin = COMMANDE ? 'Voir mon plan' : 'Voir mon analyse';
     return {
-      html: titre('Des allergies ou intolérances ?') + aide('Touche-les. Sinon, continue.')
+      html: titre('Des allergies ou intolérances ?') + aide('Touche-les. Aucune ? Passe à la suite.')
         + '<div class="ctrl puces" data-c style="--c:2">' + ALLERGIES.map(function (x) {
           return '<button type="button" class="puce' + (S.prefs.allergies.indexOf(x[0]) >= 0 ? ' on' : '') + '" data-v="' + x[0] + '">' + x[1] + '</button>';
         }).join('') + '</div>',
-      cta: S.prefs.allergies.length ? 'Continuer' : 'Aucune',
+      cta: fin,
       monter: function (el) {
         el.querySelectorAll('.puce').forEach(function (b) {
           b.addEventListener('click', function () {
             var v = b.getAttribute('data-v'), i = S.prefs.allergies.indexOf(v);
             if (i >= 0) S.prefs.allergies.splice(i, 1); else S.prefs.allergies.push(v);
             b.classList.toggle('on', i < 0); garder();
-            ctaTxt.textContent = S.prefs.allergies.length ? 'Continuer' : 'Aucune';
           });
         });
-      }
-    };
-  },
-  refus: function () {
-    return {
-      html: titre('Ce que tu ne manges pas ?') + aide('Facultatif. Sépare par des virgules.')
-        + '<div class="ctrl" data-c style="--c:2"><input class="champ" id="fRefus" type="text" placeholder="Champignons, coriandre…" maxlength="160" value="' + esc(S.prefs.refus || '') + '"></div>',
-      cta: COMMANDE ? 'Voir mon plan' : 'Voir mon analyse',
-      monter: function (el) {
-        var f = el.querySelector('#fRefus');
-        f.addEventListener('input', function () { S.prefs.refus = f.value; garder(); });
       }
     };
   },

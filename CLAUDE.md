@@ -546,9 +546,12 @@ forme, qui pose `S.objectif`) · objectif précis (compétition → discipline, 
 objectif, temps ; objectif de poids → poids visé) · **durée** en semaines (rythme par
 semaine affiché) · **programme ?** oui → séances ; non → `sansProgramme` (« analyse moins
 précise, à compléter dans Mon profil ») · **diète ?** oui → repas jour par jour (avec
-« version courte ») ; non → `nbRepas`, `sautes`, `joursSautes`, `equilibres` ; passer →
+« version courte ») ; non → `nbRepas` seul ; passer →
 `sansAlim` · **glucides** les plus mangés · `introAnalyse` (l'analyse photo de l'app) ·
-régime, allergies, refus (une scène chacun).
+régime, allergies (une scène chacun). Repas sautés et aliments refusés ne se demandent plus
+(30/12/2026, Pablo) ; `completer()` efface les vieilles réponses `sautes`.
+L'écran « Quel est ton objectif ? » reprend les trois panneaux de l'accueil : `css/objectifs.css`,
+partagé avec `nouveau.html`. « Être en forme » n'a pas de photo, c'est un bouton dessous.
 - **Exercices par discipline** : `TYPES_D` (les types de séance qui existent dans ce sport,
   nommés comme dans ce sport) et `EXOS_D` (les exercices, discipline × type ; le 4ᵉ champ
   marque le travail complémentaire). Un nageur ne voit plus de squat sous « endurance ».
