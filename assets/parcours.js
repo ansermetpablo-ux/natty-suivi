@@ -137,8 +137,8 @@ var VUES = {
     function carte(x) {
       var p = x.p, n = E.plats[p.id] || 0, m = p.nutrition;
       return '<article class="pl" data-id="' + p.id + '"><div class="im"><img src="' + esc(p.photo) + '" alt="' + esc(p.description || p.nom) + '" loading="lazy">' + (n ? '<i>' + n + '</i>' : '') + '</div>'
-        + '<h2>' + esc(p.nom) + '</h2>'
-        + '<p class="mac"><b>' + Math.round(m.proteines) + ' g protéines</b><br><b>' + Math.round(m.kcal) + ' kcal</b><br><span>' + Math.round(m.glucides) + ' g glucides · ' + Math.round(m.lipides) + ' g lipides</span></p>'
+        + '<div class="tt"><h2>' + esc(p.nom) + '</h2><p class="kc"><span>' + Math.round(m.kcal) + 'kcal</span></p></div>'
+        + '<ul class="mac"><li><b>' + Math.round(m.proteines) + 'g</b>Protéines</li><li><b>' + Math.round(m.glucides) + 'g</b>Glucides</li><li><b>' + Math.round(m.lipides) + 'g</b>Lipides</li></ul>'
         + (x.c ? '<p class="all non">' + esc(x.c) + '</p>' : (p.allergenes || []).length ? '<p class="all">Allergènes : ' + esc(p.allergenes.map(lib).join(', ').toLowerCase()) + '</p>' : '')
         + '<div class="ag">' + (n ? '<div class="cpt"><button type="button" data-s="-1" aria-label="Retirer un ' + esc(p.nom) + '">−</button><b>' + n + '</b><button type="button" data-s="1" aria-label="Ajouter un ' + esc(p.nom) + '">+</button></div>'
           : '<button type="button" class="aj" data-s="1" aria-label="Ajouter ' + esc(p.nom) + '">Ajouter</button>') + '</div></article>';
@@ -349,7 +349,7 @@ function ficheProfil(invite) {
     var m = el.querySelector('#macros'); if (erreurCorps()) { m.innerHTML = ''; return; }
     ranger();
     var b = P.besoins().plat;
-    m.innerHTML = '<div class="mac"><p>Chaque plat dosé pour toi</p><div><b>' + b.k + '</b><span>kcal</span></div><div><b>' + b.p + ' g</b><span>protéines</span></div><div><b>' + b.g + ' g</b><span>glucides</span></div><div><b>' + b.l + ' g</b><span>lipides</span></div></div>';
+    m.innerHTML = '<div class="dosage"><p>Chaque plat dosé pour toi</p><div><b>' + b.k + '</b><span>kcal</span></div><div><b>' + b.p + ' g</b><span>protéines</span></div><div><b>' + b.g + ' g</b><span>glucides</span></div><div><b>' + b.l + ' g</b><span>lipides</span></div></div>';
   }
   return {
     html: (invite ? '<h1>On dose tes plats</h1><p class="sous">Tes informations calculent tes macros, ton email te fait retrouver ta commande.</p>' : '<h1>C’est toujours toi ?</h1><p class="sous">Vérifie tes informations : tes plats sont dosés dessus.</p>') + '<div class="ch">'

@@ -441,6 +441,9 @@ des relais vers lui ; les sections ci-dessous qui les décrivent sont l'historiq
 
 Étapes : plats → compte (ou profil à valider si connecté) → semaines + graphique → adresse →
 jour et créneau → récap → Made For Me → Stripe. Logique : `assets/parcours.js`.
+- **Carte d'un plat** (maquette de Pablo, 30/12/2026) : photo, nom + plaque nacrée inclinée des
+  kcal, macros en liste, bouton noir. ⚠️ `.mac` est la liste des cartes ; la grille du profil
+  s'appelle `.dosage` (les deux portaient le même nom et la grille cassait les cartes).
 - **Il s'ouvre SOUS le menu de l'accueil** (`#parcours`, un cadre) : `data-parcours` sur les
   liens, qui gardent une vraie adresse en repli. Le bouton du menu devient « Retour à l'accueil ».
 - ⚠️ **Stripe et Google refusent les cadres** : on sort par `window.top` et on revient sur la
